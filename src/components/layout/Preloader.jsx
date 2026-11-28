@@ -14,7 +14,7 @@ export default function Preloader({ isHidden }) {
 
           <span className="sadeem-logo-divider" />
 
-          <span className="sadeem-logo-en">SADEEM</span>
+          <span className="sadeem-logo-en">SADIEM</span>
         </div>
 
         <p className="sadeem-tagline">جمالك يبدأ من هنا</p>

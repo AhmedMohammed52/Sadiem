@@ -40,7 +40,7 @@ export default function Header() {
                 سديم
               </span>
               <span className="font-latin mt-0.5 text-[10px] tracking-[0.45em] text-muted-foreground">
-                SADIM
+                SADIEM
               </span>
             </Link>
           </div>
