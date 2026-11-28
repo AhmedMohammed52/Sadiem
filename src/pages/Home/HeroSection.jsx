@@ -26,7 +26,7 @@ export default function HeroSection() {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10 hidden bg-linear-to-l from-[#FFF9F8]/95 via-[#FFF9F8]/65 via-42% to-transparent lg:block"
+        className="pointer-events-none absolute inset-0 z-10 hidden bg-[linear-gradient(to_left,#FFF9F8_0%,rgba(255,249,248,0.96)_22%,rgba(255,249,248,0.82)_38%,rgba(255,249,248,0.48)_52%,rgba(255,249,248,0.16)_66%,transparent_80%)] lg:block"
       />
 
       <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-col items-center justify-end px-5 pt-2 pb-0 text-center sm:px-8 sm:pb-6 lg:hidden">
