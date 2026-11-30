@@ -9,9 +9,17 @@ export default defineConfig({
     tailwindcss(),
 
     VitePWA({
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.js",
+
       registerType: "autoUpdate",
 
       includeAssets: ["favicon.png"],
+
+      injectManifest: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff,woff2}"],
+      },
 
       manifest: {
         name: "سديم | Sadiem",

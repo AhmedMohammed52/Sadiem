@@ -4,7 +4,6 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
-  ShieldCheck,
   ArrowLeft,
 } from "lucide-react";
 

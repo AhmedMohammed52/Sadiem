@@ -1,11 +1,13 @@
 import StoreSettings from "./StoreSettings";
 import SocialSettings from "./SocialSettings";
 import AccountSettings from "./AccountSettings";
+import PushNotificationSettings from "./PushNotificationSettings";
 
 const COMPONENTS = {
   store: StoreSettings,
   social: SocialSettings,
   account: AccountSettings,
+  notifications: PushNotificationSettings,
 };
 
 export default function SettingsContent({

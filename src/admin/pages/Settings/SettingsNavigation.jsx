@@ -1,13 +1,23 @@
+import { Bell } from "lucide-react";
 import { SETTINGS_SECTIONS } from "../../data/setting";
 
 export default function SettingsNavigation({ activeSection, onChange }) {
+  const sections = [
+    ...SETTINGS_SECTIONS,
+    {
+      id: "notifications",
+      label: "إشعارات الطلبات",
+      icon: Bell,
+    },
+  ];
+
   return (
     <div className="rounded-xl border border-[#E9EBF0] bg-white p-1.5">
       <nav
         aria-label="أقسام الإعدادات"
         className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide"
       >
-        {SETTINGS_SECTIONS.map(({ id, label, icon: Icon }) => {
+        {sections.map(({ id, label, icon: Icon }) => {
           const isActive = activeSection === id;
 
           return (
