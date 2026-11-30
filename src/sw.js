@@ -32,12 +32,19 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: data.body || "لديك طلب جديد في المتجر",
+
+    // Main notification icon
     icon: "/pwa-192.png",
-    badge: "/pwa-192.png",
+
+    // Dedicated monochrome notification badge
+    badge: "/notification-badge.png",
+
     dir: "rtl",
     lang: "ar",
+
     tag: data.tag || "sadiem-new-order",
     renotify: true,
+
     data: {
       url: data.url || "/admin/orders",
     },
