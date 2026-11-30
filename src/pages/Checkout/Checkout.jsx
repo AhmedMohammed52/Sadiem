@@ -1,28 +1,10 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, ShoppingBag } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, ShoppingBag, CheckCircle2 } from "lucide-react";
 import DeliveryForm from "./DeliveryForm";
 import OrderSummary from "./OrderSummary";
 import { useCart } from "../../context/CartContext";
 import { Link } from "react-router-dom";
 import { createOrder } from "../../services/ordersService";
-import { getSettings } from "../../services/settingsService";
-
-// تحويل الرقم إلى صيغة WhatsApp الدولية
-function normalizeWhatsAppNumber(value = "") {
-  let number = String(value).replace(/\D/g, "");
-
-  if (number.startsWith("00")) {
-    number = number.slice(2);
-  }
-
-  if (number.startsWith("0")) {
-    number = `20${number.slice(1)}`;
-  } else if (number.startsWith("1")) {
-    number = `20${number}`;
-  }
-
-  return number;
-}
 
 export default function CheckoutPage() {
   const {
@@ -31,15 +13,13 @@ export default function CheckoutPage() {
     increaseQuantity,
     decreaseQuantity,
     removeFromCart,
+    clearCart,
   } = useCart();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState("");
-
-  // رقم واتساب المتجر من الباك إند
-  const [whatsappNumber, setWhatsappNumber] = useState("");
-  const [isSettingsLoading, setIsSettingsLoading] = useState(true);
+  const [completedOrder, setCompletedOrder] = useState(null);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -49,35 +29,6 @@ export default function CheckoutPage() {
     address: "",
     notes: "",
   });
-
-  // تحميل إعدادات المتجر
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadStoreSettings() {
-      try {
-        const settings = await getSettings();
-
-        if (isMounted) {
-          setWhatsappNumber(
-            normalizeWhatsAppNumber(settings.social?.whatsapp || ""),
-          );
-        }
-      } catch (error) {
-        console.error("Checkout settings error:", error);
-      } finally {
-        if (isMounted) {
-          setIsSettingsLoading(false);
-        }
-      }
-    }
-
-    loadStoreSettings();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -175,23 +126,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    // التأكد من تحميل رقم واتساب المتجر
-    if (isSettingsLoading) {
-      setSubmitError("جاري تحميل إعدادات المتجر، حاولي مرة أخرى بعد لحظات.");
-      return;
-    }
-
-    if (!whatsappNumber) {
-      setSubmitError(
-        "رقم واتساب المتجر غير متوفر. يرجى مراجعة إعدادات التواصل.",
-      );
-      return;
-    }
-
     const cleanPhone = formData.phone.replace(/[\s-]/g, "");
-
-    // فتح نافذة واتساب قبل الحفظ لتجنب منع Popup
-    const whatsappWindow = window.open("about:blank", "_blank");
 
     setIsSubmitting(true);
 
@@ -212,47 +147,12 @@ export default function CheckoutPage() {
         cart,
       );
 
-      // تجهيز تفاصيل المنتجات
-      const itemsText = cart
-        .map(
-          (item) =>
-            `• ${item.name}\n  الكمية: ${item.quantity}\n  السعر: ${(item.price * item.quantity).toLocaleString("ar-EG")} ج.م`,
-        )
-        .join("\n\n");
+      // تفريغ الشنطة بعد نجاح تسجيل الطلب
+      clearCart();
 
-      // تجهيز رسالة واتساب
-      const message = `مرحباً سديم ✨، أرغب في تأكيد طلبي:
-
-*رقم الطلب:* #${order.order_number}
-
-*تفاصيل الطلب:*
-
-${itemsText}
-
---------------------
-*إجمالي المنتجات:* ${cartTotal.toLocaleString("ar-EG")} ج.م
-*الشحن:* يتم تحديده عبر واتساب
-*طريقة الدفع:* الدفع عند الاستلام
-
-*بيانات التوصيل:*
-- الاسم: ${formData.name.trim()}
-- الموبايل: ${cleanPhone}
-- المحافظة: ${formData.governorate}
-- المدينة/المنطقة: ${formData.city.trim()}
-- العنوان: ${formData.address.trim()}
-${formData.notes.trim() ? `- ملاحظات: ${formData.notes.trim()}` : ""}`;
-
-      // استخدام رقم واتساب الموجود في إعدادات المتجر
-      const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-
-      if (whatsappWindow) {
-        whatsappWindow.location.href = whatsappUrl;
-      } else {
-        window.location.href = whatsappUrl;
-      }
+      // عرض شاشة نجاح الطلب
+      setCompletedOrder(order);
     } catch (error) {
-      if (whatsappWindow) whatsappWindow.close();
-
       console.error("Create order error:", error);
 
       setSubmitError(
@@ -262,6 +162,47 @@ ${formData.notes.trim() ? `- ملاحظات: ${formData.notes.trim()}` : ""}`;
       setIsSubmitting(false);
     }
   };
+
+  // شاشة نجاح تسجيل الطلب
+  if (completedOrder) {
+    return (
+      <main
+        dir="rtl"
+        className="mx-auto flex min-h-[65vh] max-w-6xl items-center justify-center px-4 py-16"
+      >
+        <div className="w-full max-w-xl rounded-3xl border border-border bg-background p-7 text-center shadow-sm sm:p-10">
+          <div className="mx-auto mb-6 grid size-20 place-items-center rounded-full bg-blush/30">
+            <CheckCircle2 className="size-10 text-blush-deep" />
+          </div>
+
+          <h1 className="font-display text-2xl font-bold sm:text-3xl">
+            تم استلام طلبك بنجاح!
+          </h1>
+
+          <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">
+            شكرًا لثقتك في سديم ❤️
+            <br />
+            سيتم التواصل معك في أقرب وقت لتأكيد الأوردر وتفاصيل الدفع.
+          </p>
+
+          <div className="mt-8 rounded-2xl bg-muted/50 p-5">
+            <p className="text-sm text-muted-foreground">رقم الطلب</p>
+
+            <p className="mt-2 text-2xl font-bold" dir="ltr">
+              #{completedOrder.order_number}
+            </p>
+          </div>
+
+          <Link
+            to="/shop"
+            className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-full bg-ink px-8 text-sm font-semibold text-ink-foreground transition hover:opacity-90 sm:w-auto"
+          >
+            مواصلة التسوق
+          </Link>
+        </div>
+      </main>
+    );
+  }
 
   // حالة الشنطة الفارغة
   if (!cart.length) {

@@ -120,13 +120,13 @@ export default function OrderSummary({
         className="inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 py-2 h-12 w-full rounded-full bg-ink px-2 text-sm font-semibold text-ink-foreground sm:text-base"
       >
         <MessageCircle className="size-5" />
-        {isSubmitting ? "جاري تسجيل الطلب..." : "تأكيد الطلب عبر واتساب"}
+        {isSubmitting ? "جاري تسجيل الطلب..." : "تأكيد الطلب"}
       </button>
 
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+      {/* <p className="mt-3 text-sm leading-6 text-muted-foreground">
         يكتمل تأكيد الطلب مع المتجر عبر واتساب، ويتم الاتفاق على تكلفة الشحن
         هناك.
-      </p>
+      </p> */}
     </section>
   );
 }
