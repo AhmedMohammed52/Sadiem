@@ -22,15 +22,20 @@ export default defineConfig({
       },
 
       manifest: {
-        name: "سديم | Sadiem",
+        id: "/admin",
+        name: "سديم | لوحة التحكم",
         short_name: "سديم",
-        description: "متجر سديم الإلكتروني",
+        description: "لوحة إدارة متجر سديم",
         lang: "ar",
         dir: "rtl",
+
         theme_color: "#FFCCEB",
         background_color: "#FFFDFE",
+
         display: "standalone",
-        start_url: "/",
+        orientation: "portrait",
+
+        start_url: "/admin",
         scope: "/",
 
         icons: [
