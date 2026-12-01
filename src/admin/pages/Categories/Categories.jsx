@@ -4,11 +4,11 @@ import { Plus, AlertCircle } from "lucide-react";
 import CategoryStats from "./CategoryStats";
 import CategoryFilters from "./CategoryFilters";
 import CategoriesTable from "./CategoriesTable";
+import CategoriesSkeleton from "../../components/common/Skelton/CategoriesSkeleton";
 
 import CategoryDrawer from "../../components/ui/drawer/CategoryDrawer";
 import PageHeader from "../../components/common/PageHeader";
 import StatsSkeleton from "../../components/common/Skelton/StatsSkeleton";
-import TableSkeleton from "../../components/common/Skelton/TableSkeleton";
 
 import {
   getCategories,
@@ -359,11 +359,7 @@ export default function Categories() {
             onReset={handleResetFilters}
           />
 
-          <TableSkeleton
-            columns={6}
-            rows={5}
-            tableClassName="w-full min-w-[850px] text-right"
-          />
+          <CategoriesSkeleton />
         </>
       ) : (
         <>

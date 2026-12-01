@@ -49,10 +49,16 @@ const mapOrder = (row) => ({
 
   subtotal: Number(row.subtotal || 0),
   discount: Number(row.discount || 0),
-  shipping: Number(row.shipping || 0),
-  total: Number(row.total || 0),
+
+  // null تعني أن تكلفة الشحن لم يتم تحديدها بعد
+  shipping: row.shipping == null ? null : Number(row.shipping),
+
+  // null تعني أن الإجمالي النهائي لم يتم تحديده بعد
+  total: row.total == null ? null : Number(row.total),
 
   paymentMethod: row.payment_method || "cod",
+  deliveryMethod: row.delivery_method || "delivery",
+
   status: mapStatus(row.status),
 
   date: row.created_at,
@@ -101,6 +107,26 @@ export const createOrder = async (orderData, cartItems) => {
     throw new Error("لا يمكن إنشاء طلب بدون منتجات.");
   }
 
+  const deliveryMethod = orderData.delivery_method || "delivery";
+  const paymentMethod = orderData.payment_method || "cod";
+
+  if (!["pickup", "delivery"].includes(deliveryMethod)) {
+    throw new Error("طريقة الاستلام غير صحيحة.");
+  }
+
+  if (!["cod", "vodafone", "instapay"].includes(paymentMethod)) {
+    throw new Error("طريقة الدفع غير صحيحة.");
+  }
+
+  if (
+    deliveryMethod === "delivery" &&
+    (!orderData.governorate?.trim() ||
+      !orderData.city?.trim() ||
+      !orderData.address?.trim())
+  ) {
+    throw new Error("بيانات عنوان التوصيل غير مكتملة.");
+  }
+
   const itemsPayload = cartItems.map((item) => ({
     product_id: item.productId || item.product_id || item.id,
     quantity: Number(item.quantity),
@@ -109,11 +135,13 @@ export const createOrder = async (orderData, cartItems) => {
   const { data, error } = await supabase.rpc("create_public_order", {
     p_customer_name: orderData.customer_name,
     p_phone: orderData.phone,
-    p_governorate: orderData.governorate,
-    p_city: orderData.city,
-    p_address: orderData.address,
+    p_governorate: deliveryMethod === "delivery" ? orderData.governorate : "",
+    p_city: deliveryMethod === "delivery" ? orderData.city : "",
+    p_address: deliveryMethod === "delivery" ? orderData.address : "",
     p_notes: orderData.notes || "",
     p_items: itemsPayload,
+    p_payment_method: paymentMethod,
+    p_delivery_method: deliveryMethod,
   });
 
   if (error) throw error;
@@ -153,7 +181,6 @@ export const updateOrderStatus = async (orderId, newStatus) => {
     throw error;
   }
 
-  // No matching row was updated
   if (!data) {
     throw new Error(
       "لم يتم تحديث الطلب. قد يكون الطلب غير موجود أو لا تملك صلاحية تعديله.",
@@ -163,5 +190,48 @@ export const updateOrderStatus = async (orderId, newStatus) => {
   return {
     id: data.id,
     status: mapStatus(data.status),
+  };
+};
+
+// UPDATE ORDER SHIPPING
+export const updateOrderShipping = async (
+  orderId,
+  shippingCost,
+  subtotal,
+  discount,
+) => {
+  if (!orderId) {
+    throw new Error("رقم الطلب غير صالح.");
+  }
+
+  const shipping = Number(shippingCost);
+
+  if (!Number.isFinite(shipping) || shipping < 0) {
+    throw new Error("تكلفة الشحن يجب أن تكون رقمًا صحيحًا.");
+  }
+
+  const total = Number(subtotal || 0) - Number(discount || 0) + shipping;
+
+  const { data, error } = await supabase
+    .from("orders")
+    .update({
+      shipping,
+      total,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", orderId)
+    .select("id, shipping, total")
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (!data) {
+    throw new Error("تعذر حفظ تكلفة الشحن.");
+  }
+
+  return {
+    id: data.id,
+    shipping: Number(data.shipping),
+    total: Number(data.total),
   };
 };

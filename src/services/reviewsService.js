@@ -1,15 +1,21 @@
 import { supabase } from "../lib/supabase";
 
+const REVIEW_BUCKET = "review-images";
+
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
 // تحويل بيانات التقييم من قاعدة البيانات إلى شكل React
 const mapReview = (review, privateDetails = {}) => ({
   id: review.id,
-  customerName: review.customer_name,
+  customerName: review.customer_name || "",
   customerPhone: privateDetails.customer_phone || "",
   productName: review.product_name || "",
   productId: review.product_id || "",
   orderId: privateDetails.order_id || "",
-  rating: review.rating,
-  comment: review.content,
+  rating: review.rating ?? null,
+  comment: review.content || "",
   title: review.title || "",
   source: review.source || "whatsapp",
   date: review.review_date,
@@ -21,10 +27,13 @@ const mapReview = (review, privateDetails = {}) => ({
 
 // تحويل بيانات React إلى أعمدة قاعدة البيانات
 const mapReviewToDatabase = (data) => ({
-  customer_name: data.customerName?.trim(),
-  rating: Number(data.rating),
+  customer_name: data.customerName?.trim() || null,
+  rating:
+    data.rating === null || data.rating === undefined
+      ? null
+      : Number(data.rating),
   title: data.title?.trim() || "",
-  content: data.comment?.trim(),
+  content: data.comment?.trim() || null,
   source: data.source || "whatsapp",
   product_id: data.productId || null,
   product_name: data.productName?.trim() || "",
@@ -32,6 +41,58 @@ const mapReviewToDatabase = (data) => ({
   screenshot_url: data.screenshotUrl || "",
   status: data.status || "pending",
 });
+
+// التحقق من صورة التقييم
+const validateReviewImage = (file) => {
+  if (!file) {
+    throw new Error("اختر صورة التقييم أولًا.");
+  }
+
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    throw new Error("نوع الصورة غير مدعوم. استخدم JPG أو PNG أو WebP.");
+  }
+
+  if (file.size > MAX_IMAGE_SIZE) {
+    throw new Error("حجم الصورة يجب ألا يتجاوز 5 ميجابايت.");
+  }
+};
+
+// إنشاء اسم فريد للصورة
+const createImagePath = (file) => {
+  const extensions = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+  };
+
+  const extension = extensions[file.type];
+
+  const uniqueId =
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  return `reviews/${uniqueId}.${extension}`;
+};
+
+// استخراج مسار الصورة داخل Storage من رابطها العام
+const getReviewImagePath = (imageUrl) => {
+  if (!imageUrl) return null;
+
+  const marker = `/storage/v1/object/public/${REVIEW_BUCKET}/`;
+
+  const markerIndex = imageUrl.indexOf(marker);
+
+  if (markerIndex === -1) return null;
+
+  const path = imageUrl.slice(markerIndex + marker.length).split("?")[0];
+
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+};
 
 // جلب جميع التقييمات للإدارة
 export const getReviews = async () => {
@@ -60,7 +121,8 @@ export const getReviews = async () => {
   return reviews.map((review) => mapReview(review, privateMap.get(review.id)));
 };
 
-// جلب التقييمات المنشورة للـ Storefront فقط
+// جلب التقييمات المنشورة للمتجر
+// يدعم Screenshot Reviews والتقييمات النصية القديمة
 export const getStorefrontReviews = async () => {
   const { data, error } = await supabase
     .from("reviews")
@@ -72,11 +134,13 @@ export const getStorefrontReviews = async () => {
       content,
       source,
       review_date,
-      status
+      status,
+      screenshot_url
     `,
     )
     .eq("status", "approved")
-    .order("review_date", { ascending: false });
+    .order("review_date", { ascending: false })
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
 
@@ -85,17 +149,74 @@ export const getStorefrontReviews = async () => {
     name: review.customer_name || "عميلة سديم",
     initial: (review.customer_name || "س").trim().charAt(0),
     comment: review.content || "",
-    rating: review.rating,
+    rating: review.rating ?? null,
     date: review.review_date,
     badge: review.source === "whatsapp" ? "من واتساب" : "",
+    screenshotUrl: review.screenshot_url || "",
+    isScreenshot: Boolean(review.screenshot_url),
   }));
 };
 
-// إضافة تقييم جديد
+// رفع Screenshot وإنشاء تقييم منشور مباشرة
+export const createScreenshotReview = async (file) => {
+  validateReviewImage(file);
+
+  const imagePath = createImagePath(file);
+
+  const { error: uploadError } = await supabase.storage
+    .from(REVIEW_BUCKET)
+    .upload(imagePath, file, {
+      cacheControl: "3600",
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) throw uploadError;
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(REVIEW_BUCKET).getPublicUrl(imagePath);
+
+  const reviewData = {
+    customer_name: null,
+    rating: null,
+    title: "",
+    content: null,
+    source: "whatsapp",
+    product_id: null,
+    product_name: "",
+    review_date: new Date().toISOString().slice(0, 10),
+    screenshot_url: publicUrl,
+    status: "approved",
+  };
+
+  const { data: review, error: insertError } = await supabase
+    .from("reviews")
+    .insert(reviewData)
+    .select()
+    .single();
+
+  if (insertError) {
+    // محاولة حذف الصورة إذا فشل إنشاء سجل التقييم
+    const { error: cleanupError } = await supabase.storage
+      .from(REVIEW_BUCKET)
+      .remove([imagePath]);
+
+    if (cleanupError) {
+      console.error("Review image cleanup failed:", cleanupError);
+    }
+
+    throw insertError;
+  }
+
+  return mapReview(review);
+};
+
+// إضافة تقييم يدوي قديم - للحفاظ على التوافق
 export const createReview = async (data) => {
   const reviewData = mapReviewToDatabase({
     ...data,
-    status: "pending",
+    status: data.status || "pending",
   });
 
   const { data: review, error } = await supabase
@@ -117,16 +238,14 @@ export const createReview = async (data) => {
     .insert(privateData);
 
   if (privateError) {
-    // حذف التقييم إذا فشل حفظ بياناته الخاصة
     await supabase.from("reviews").delete().eq("id", review.id);
-
     throw privateError;
   }
 
   return mapReview(review, privateData);
 };
 
-// تعديل تقييم موجود
+// تعديل تقييم قديم - للحفاظ على التوافق
 export const updateReview = async (id, data) => {
   const reviewData = mapReviewToDatabase(data);
 
@@ -157,7 +276,7 @@ export const updateReview = async (id, data) => {
   return mapReview(review, privateData);
 };
 
-// تغيير حالة التقييم: نشر أو رفض أو إرجاع للمراجعة
+// تغيير حالة التقييم
 export const updateReviewStatus = async (id, status) => {
   const allowedStatuses = ["pending", "approved", "rejected"];
 
@@ -177,11 +296,50 @@ export const updateReviewStatus = async (id, status) => {
   return data;
 };
 
-// حذف تقييم
+// حذف تقييم وصورته من Storage
 export const deleteReview = async (id) => {
-  const { error } = await supabase.from("reviews").delete().eq("id", id);
+  const { data: review, error: fetchError } = await supabase
+    .from("reviews")
+    .select("id, screenshot_url")
+    .eq("id", id)
+    .single();
 
-  if (error) throw error;
+  if (fetchError) throw fetchError;
 
-  return true;
+  // حذف سجل التقييم أولًا
+  const { error: deleteError } = await supabase
+    .from("reviews")
+    .delete()
+    .eq("id", id);
+
+  if (deleteError) throw deleteError;
+
+  // لا توجد صورة مرتبطة بالتقييم
+  const imagePath = getReviewImagePath(review.screenshot_url);
+
+  if (!imagePath) {
+    return {
+      deleted: true,
+      storageCleanupFailed: false,
+    };
+  }
+
+  // حذف الصورة بعد نجاح حذف السجل
+  const { error: storageError } = await supabase.storage
+    .from(REVIEW_BUCKET)
+    .remove([imagePath]);
+
+  if (storageError) {
+    console.error("Review image deletion failed:", storageError);
+
+    return {
+      deleted: true,
+      storageCleanupFailed: true,
+    };
+  }
+
+  return {
+    deleted: true,
+    storageCleanupFailed: false,
+  };
 };

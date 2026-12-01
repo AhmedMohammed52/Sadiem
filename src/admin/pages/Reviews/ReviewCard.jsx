@@ -1,5 +1,4 @@
 import {
-  Star,
   Eye,
   Check,
   X,
@@ -34,70 +33,86 @@ export default function ReviewCard({
 }) {
   const status = statusConfig[review.status] || statusConfig.pending;
 
+  const isScreenshot = Boolean(review.screenshotUrl);
+
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-4 hover:border-pink-200 transition-colors">
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white p-4 transition-colors hover:border-pink-200">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-full bg-pink-50 text-pink-600 flex items-center justify-center font-bold shrink-0">
-            {review.customerName?.charAt(0) || "؟"}
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-pink-50 font-bold text-pink-600">
+            {isScreenshot ? "ص" : review.customerName?.charAt(0) || "؟"}
           </div>
 
           <div className="min-w-0">
-            <h3 className="font-semibold text-sm text-gray-800">
-              {review.customerName}
+            <h3 className="text-sm font-semibold text-gray-800">
+              {review.customerName || "تقييم بصورة محادثة"}
             </h3>
 
-            <p className="text-xs text-gray-400 mt-1" dir="ltr">
-              {review.customerPhone}
+            <p className="mt-1 text-xs text-gray-400">
+              {isScreenshot
+                ? "Screenshot"
+                : review.customerPhone || "تقييم قديم"}
             </p>
           </div>
         </div>
 
         <span
-          className={`text-[11px] px-2.5 py-1 rounded-lg whitespace-nowrap ${status.className}`}
+          className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-[11px] ${status.className}`}
         >
           {status.label}
         </span>
       </div>
 
-      <div className="flex items-center gap-1 mt-4">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Star
-            key={index}
-            size={15}
-            className={
-              index < review.rating
-                ? "fill-amber-400 text-amber-400"
-                : "text-gray-200"
-            }
+      {isScreenshot ? (
+        <button
+          type="button"
+          onClick={() => onView(review)}
+          className="mt-3 flex h-36 w-full cursor-zoom-in items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-gray-50 p-2"
+          aria-label="عرض صورة التقييم"
+        >
+          <img
+            src={review.screenshotUrl}
+            alt="صورة تقييم العميلة"
+            loading="lazy"
+            className="h-full w-full object-contain"
           />
-        ))}
+        </button>
+      ) : (
+        <>
+          {review.rating != null && (
+            <div className="mt-4 flex items-center gap-1">
+              <span className="text-sm font-semibold text-amber-500">
+                {review.rating} / 5
+              </span>
+            </div>
+          )}
 
-        <span className="text-xs font-semibold text-gray-600 mr-1">
-          {review.rating}.0
-        </span>
-      </div>
+          <p className="mt-3 line-clamp-2 min-h-14 text-sm leading-7 text-gray-600">
+            {review.comment || "لا يوجد تعليق"}
+          </p>
+        </>
+      )}
 
-      <p className="text-sm text-gray-600 leading-7 mt-3 line-clamp-2 min-h-14">
-        {review.comment}
-      </p>
-
-      <div className="flex items-center justify-between gap-3 border-t border-gray-100 pt-3 mt-3">
+      <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
         <div className="min-w-0">
-          <p className="text-xs text-gray-400 truncate">{review.productName}</p>
+          {!isScreenshot && (
+            <p className="truncate text-xs text-gray-400">
+              {review.productName || "غير محدد"}
+            </p>
+          )}
 
-          <div className="flex items-center gap-1 text-[11px] text-gray-400 mt-1">
+          <div className="mt-1 flex items-center gap-1 text-[11px] text-gray-400">
             <CalendarDays size={12} />
-            {review.date}
+            {review.date || "غير متوفر"}
           </div>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={() => onView(review)}
             title="عرض التفاصيل"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-gray-500 hover:bg-gray-100 transition"
+            className="flex size-8 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100"
           >
             <Eye size={17} />
           </button>
@@ -108,7 +123,7 @@ export default function ReviewCard({
               onClick={() => onApprove(review.id)}
               title="نشر التقييم"
               disabled={isStatusUpdating}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-green-600 hover:bg-green-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex size-8 items-center justify-center rounded-lg text-green-600 transition hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {statusUpdatingAction === "approved" ? (
                 <LoaderCircle size={16} className="animate-spin" />
@@ -124,7 +139,7 @@ export default function ReviewCard({
               onClick={() => onReject(review.id)}
               title="رفض التقييم"
               disabled={isStatusUpdating}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-orange-500 hover:bg-orange-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex size-8 items-center justify-center rounded-lg text-orange-500 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {statusUpdatingAction === "rejected" ? (
                 <LoaderCircle size={16} className="animate-spin" />
@@ -136,9 +151,9 @@ export default function ReviewCard({
 
           <button
             type="button"
-            onClick={() => onDelete(review.id)}
+            onClick={() => onDelete(review)}
             title="حذف التقييم"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-red-500 hover:bg-red-50 transition"
+            className="flex size-8 items-center justify-center rounded-lg text-red-500 transition hover:bg-red-50"
           >
             <Trash2 size={16} />
           </button>

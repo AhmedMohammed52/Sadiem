@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabase";
 
 const SETTINGS_TABLE = "store_settings";
+const PAYMENT_SETTINGS_TABLE = "store_payment_settings";
 const STORAGE_BUCKET = "store-assets";
 
 const DEFAULT_SOCIAL = {
@@ -15,7 +16,14 @@ const DEFAULT_GENERAL = {
   defaultSort: "default",
 };
 
-function mapStoreSettings(row) {
+const DEFAULT_PAYMENTS = {
+  vodafoneNumber: "",
+  vodafoneAccountName: "",
+  instapayAddress: "",
+  instapayAccountName: "",
+};
+
+function mapStoreSettings(row, paymentRow = null) {
   return {
     id: row.id,
     store: {
@@ -35,6 +43,47 @@ function mapStoreSettings(row) {
       ...DEFAULT_GENERAL,
       ...(row.general_settings || {}),
     },
+    payments: {
+      vodafoneNumber: paymentRow?.vodafone_number || "",
+      vodafoneAccountName: paymentRow?.vodafone_account_name || "",
+      instapayAddress: paymentRow?.instapay_address || "",
+      instapayAccountName: paymentRow?.instapay_account_name || "",
+    },
+  };
+}
+
+async function getPaymentRow(storeId) {
+  const { data, error } = await supabase
+    .from(PAYMENT_SETTINGS_TABLE)
+    .select(
+      "vodafone_number, vodafone_account_name, instapay_address, instapay_account_name",
+    )
+    .eq("store_id", storeId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data;
+}
+
+export async function getPaymentSettings() {
+  const { data: store, error: storeError } = await supabase
+    .from(SETTINGS_TABLE)
+    .select("id")
+    .limit(1)
+    .maybeSingle();
+
+  if (storeError) throw storeError;
+  if (!store) throw new Error("لم يتم العثور على إعدادات المتجر.");
+
+  const paymentRow = await getPaymentRow(store.id);
+
+  return {
+    ...DEFAULT_PAYMENTS,
+    vodafoneNumber: paymentRow?.vodafone_number || "",
+    vodafoneAccountName: paymentRow?.vodafone_account_name || "",
+    instapayAddress: paymentRow?.instapay_address || "",
+    instapayAccountName: paymentRow?.instapay_account_name || "",
   };
 }
 
@@ -51,7 +100,9 @@ export async function getSettings() {
     throw new Error("لم يتم العثور على سجل إعدادات المتجر.");
   }
 
-  return mapStoreSettings(data);
+  const paymentRow = await getPaymentRow(data.id);
+
+  return mapStoreSettings(data, paymentRow);
 }
 
 function isFile(value) {
@@ -159,6 +210,32 @@ export async function saveSettings(settings, savedSettings) {
 
     if (error) throw error;
 
+    const payments = {
+      vodafone_number: settings.payments?.vodafoneNumber?.trim() || "",
+      vodafone_account_name:
+        settings.payments?.vodafoneAccountName?.trim() || "",
+      instapay_address: settings.payments?.instapayAddress?.trim() || "",
+      instapay_account_name:
+        settings.payments?.instapayAccountName?.trim() || "",
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: paymentData, error: paymentError } = await supabase
+      .from(PAYMENT_SETTINGS_TABLE)
+      .upsert(
+        {
+          store_id: settings.id,
+          ...payments,
+        },
+        { onConflict: "store_id" },
+      )
+      .select(
+        "vodafone_number, vodafone_account_name, instapay_address, instapay_account_name",
+      )
+      .single();
+
+    if (paymentError) throw paymentError;
+
     const oldLogoPath = getStoragePath(savedSettings.store.logo);
     const oldFaviconPath = getStoragePath(savedSettings.store.favicon);
 
@@ -174,7 +251,7 @@ export async function saveSettings(settings, savedSettings) {
 
     await removeUploadedFiles(pathsToRemove);
 
-    return mapStoreSettings(data);
+    return mapStoreSettings(data, paymentData);
   } catch (error) {
     await removeUploadedFiles(uploadedPaths);
     throw error;

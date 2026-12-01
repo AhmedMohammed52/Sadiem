@@ -1,4 +1,13 @@
-import { Store, Share2, UserRound,Globe, Camera, Music2, MessageCircle } from "lucide-react";
+import {
+  Store,
+  Share2,
+  UserRound,
+  Globe,
+  Camera,
+  Music2,
+  MessageCircle,
+  WalletCards,
+} from "lucide-react";
 
 export const defaultSettings = {
   id: "",
@@ -21,6 +30,10 @@ export const defaultSettings = {
     productsPerPage: 12,
     defaultSort: "default",
   },
+  payments: {
+    vodafoneNumber: "",
+    instapayAddress: "",
+  },
   account: {
     name: "",
     email: "",
@@ -30,6 +43,7 @@ export const defaultSettings = {
 export const SETTINGS_SECTIONS = [
   { id: "store", label: "بيانات المتجر", icon: Store },
   { id: "social", label: "التواصل الاجتماعي", icon: Share2 },
+  { id: "payments", label: "وسائل الدفع", icon: WalletCards },
   { id: "account", label: "حساب المدير", icon: UserRound },
 ];
 

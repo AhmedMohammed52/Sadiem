@@ -25,25 +25,31 @@ export default function OrdersFilters({
 
   return (
     <FilterBar hasFilters={hasFilters} onReset={resetFilters}>
-      <FilterSearch
-        value={search}
-        onChange={setSearch}
-        placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
-      />
+      {/* SEARCH */}
+      <div className="w-full">
+        <FilterSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
+        />
+      </div>
 
-      <FilterSelect
-        value={statusFilter}
-        onChange={setStatusFilter}
-        options={ORDER_STATUSES}
-        className="sm:w-40"
-      />
+      {/* FILTERS */}
+      <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+        <FilterSelect
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={ORDER_STATUSES}
+          className="w-full sm:w-40"
+        />
 
-      <FilterSelect
-        value={paymentFilter}
-        onChange={setPaymentFilter}
-        options={PAYMENT_METHODS}
-        className="sm:w-44"
-      />
+        <FilterSelect
+          value={paymentFilter}
+          onChange={setPaymentFilter}
+          options={PAYMENT_METHODS}
+          className="w-full sm:w-44"
+        />
+      </div>
     </FilterBar>
   );
 }

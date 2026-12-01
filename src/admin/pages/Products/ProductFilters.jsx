@@ -19,7 +19,6 @@ export default function ProductFilters({
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
 
-  // Load Categories From Supabase
   useEffect(() => {
     let active = true;
 
@@ -30,7 +29,7 @@ export default function ProductFilters({
         const data = await getProductCategories();
 
         if (active) {
-          setCategories(data);
+          setCategories(data || []);
         }
       } catch (error) {
         console.error("Product filters categories error:", error);
@@ -70,30 +69,32 @@ export default function ProductFilters({
       <FilterSearch
         value={search}
         onChange={setSearch}
-        placeholder="ابحث باسم المنتج أو كود المنتج..."
+        placeholder="ابحث باسم المنتج أو الكود..."
       />
 
-      <FilterSelect
-        value={category}
-        onChange={setCategory}
-        options={categoryOptions}
-        className="sm:w-40"
-        disabled={categoriesLoading}
-      />
+      <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+        <FilterSelect
+          value={category}
+          onChange={setCategory}
+          options={categoryOptions}
+          className="w-full sm:w-40"
+          disabled={categoriesLoading}
+        />
 
-      <FilterSelect
-        value={status}
-        onChange={setStatus}
-        className="sm:w-40"
-        options={[
-          { value: "all", label: "كل الحالات" },
-          { value: "published", label: "منشور" },
-          { value: "draft", label: "مسودة" },
-          { value: "available", label: "متوفر" },
-          { value: "unavailable", label: "غير متوفر" },
-          { value: "low", label: "مخزون منخفض" },
-        ]}
-      />
+        <FilterSelect
+          value={status}
+          onChange={setStatus}
+          className="w-full sm:w-40"
+          options={[
+            { value: "all", label: "كل الحالات" },
+            { value: "published", label: "منشور" },
+            { value: "draft", label: "مسودة" },
+            { value: "available", label: "متوفر" },
+            { value: "unavailable", label: "غير متوفر" },
+            { value: "low", label: "مخزون منخفض" },
+          ]}
+        />
+      </div>
     </FilterBar>
   );
 }

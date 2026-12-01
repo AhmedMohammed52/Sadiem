@@ -8,8 +8,7 @@ import ProductsTable from "./ProductsTable";
 import ProductDrawer from "../../components/ui/drawer/ProductDrawer";
 import PageHeader from "../../components/common/PageHeader";
 import StatsSkeleton from "../../components/common/Skelton/StatsSkeleton";
-import TableSkeleton from "../../components/common/Skelton/TableSkeleton";
-
+import ProductsSkeleton from "../../components/common/Skelton/ProductsSkeleton";
 import {
   getProducts,
   saveProduct,
@@ -370,7 +369,7 @@ export default function Products() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <PageHeader
         title="المنتجات"
         description="إدارة منتجات المتجر والأسعار والمخزون."
@@ -378,7 +377,7 @@ export default function Products() {
           <button
             type="button"
             onClick={handleAddProduct}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#4059E8] px-4 text-xs font-semibold text-white transition hover:bg-[#3048D5]"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-(--admin-primary) px-4 text-xs font-semibold text-white transition-colors hover:bg-(--admin-primary-hover) sm:w-auto"
           >
             <Plus size={17} />
             إضافة منتج
@@ -401,11 +400,7 @@ export default function Products() {
             setStatus={setStatus}
           />
 
-          <TableSkeleton
-            columns={8}
-            rows={5}
-            tableClassName="w-full min-w-[1100px] text-right"
-          />
+          <ProductsSkeleton />
         </>
       ) : (
         <>

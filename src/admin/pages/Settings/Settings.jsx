@@ -80,6 +80,22 @@ export default function Settings() {
         const loaded = {
           ...cloneData(defaultSettings),
           ...storeData,
+          store: {
+            ...defaultSettings.store,
+            ...storeData.store,
+          },
+          social: {
+            ...defaultSettings.social,
+            ...storeData.social,
+          },
+          general: {
+            ...defaultSettings.general,
+            ...storeData.general,
+          },
+          payments: {
+            ...defaultSettings.payments,
+            ...storeData.payments,
+          },
           account: accountData,
         };
 

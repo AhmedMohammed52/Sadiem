@@ -9,6 +9,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { WishlistProvider } from "./context/WishlistContext";
 import { CartProvider } from "./context/CartContext";
 import { ToastProvider } from "./context/ToastContext";
+import { ReviewImageLightboxProvider } from "./context/ReviewImageLightboxContext";
 
 // Register Service Worker
 registerSW({
@@ -18,13 +19,15 @@ registerSW({
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ToastProvider>
-      <AuthProvider>
-        <WishlistProvider>
-          <CartProvider>
-            <App />
-          </CartProvider>
-        </WishlistProvider>
-      </AuthProvider>
+      <ReviewImageLightboxProvider>
+        <AuthProvider>
+          <WishlistProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+          </WishlistProvider>
+        </AuthProvider>
+      </ReviewImageLightboxProvider>
     </ToastProvider>
   </StrictMode>,
 );

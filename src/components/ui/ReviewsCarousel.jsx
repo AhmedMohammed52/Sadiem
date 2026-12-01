@@ -6,21 +6,23 @@ export default function ReviewsCarousel({ reviews = [] }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
-  // لدعم السحب باللمس أو الماوس (Swipe & Drag)
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
 
   const totalReviews = reviews.length;
-  const itemsPerView = 3; // عدد الكروت الظاهرة في الشاشة الكبيرة
+  const itemsPerView = 3;
   const maxIndex = Math.max(0, totalReviews - itemsPerView);
 
-  // الحركة التلقائية المستمرة (Auto-play)
   useEffect(() => {
-    if (isPaused) return;
+    setCurrentIndex((prev) => Math.min(prev, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    if (isPaused || maxIndex === 0) return;
 
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-    }, 3500); // يتحرك كل 3.5 ثانية
+    }, 3500);
 
     return () => clearInterval(interval);
   }, [isPaused, maxIndex]);
@@ -33,28 +35,31 @@ export default function ReviewsCarousel({ reviews = [] }) {
     setCurrentIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
   };
 
-  // دوال السحب (Swipe / Drag Handlers)
-  const onTouchStart = (e) => {
+  const onTouchStart = (event) => {
     setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
+    setTouchStart(event.targetTouches[0].clientX);
   };
 
-  const onTouchMove = (e) => {
-    setTouchEnd(e.targetTouches[0].clientX);
+  const onTouchMove = (event) => {
+    setTouchEnd(event.targetTouches[0].clientX);
   };
 
   const onTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > 50;
-    const isRightSwipe = distance < -50;
+    if (touchStart === null || touchEnd === null) return;
 
-    if (isLeftSwipe) {
+    const distance = touchStart - touchEnd;
+
+    if (distance > 50) {
       handleNext();
-    } else if (isRightSwipe) {
+    } else if (distance < -50) {
       handlePrev();
     }
+
+    setTouchStart(null);
+    setTouchEnd(null);
   };
+
+  if (!totalReviews) return null;
 
   return (
     <div
@@ -66,19 +71,17 @@ export default function ReviewsCarousel({ reviews = [] }) {
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
     >
-      {/* حاوية الكروت */}
       <div className="overflow-hidden py-2">
         <div
-          className="flex transition-transform duration-500 ease-out gap-5"
+          className="flex items-stretch gap-5 transition-transform duration-500 ease-out"
           style={{
-            // تحريك دقيق يعتمد على نسبة الكارت الواحد + المسافة بين الكروت
             transform: `translateX(calc(${currentIndex * (100 / itemsPerView)}% + ${currentIndex * 20}px))`,
           }}
         >
           {reviews.map((review) => (
             <div
               key={review.id}
-              className="min-w-0 shrink-0 basis-full md:basis-[calc(33.333%-14px)] select-none"
+              className="min-w-0 shrink-0 basis-full select-none md:basis-[calc(33.333%-14px)]"
             >
               <ReviewCard review={review} />
             </div>
@@ -86,25 +89,27 @@ export default function ReviewsCarousel({ reviews = [] }) {
         </div>
       </div>
 
-      {/* أزرار التنقل (السابق والتالي) */}
-      <div className="mt-6 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={handlePrev}
-          aria-label="الآراء السابقة"
-          className="grid size-10 place-items-center rounded-full border border-input bg-background shadow-sm transition hover:bg-accent hover:text-accent-foreground cursor-pointer"
-        >
-          <ArrowRight className="size-4" />
-        </button>
-        <button
-          type="button"
-          onClick={handleNext}
-          aria-label="الآراء التالية"
-          className="grid size-10 place-items-center rounded-full border border-input bg-background shadow-sm transition hover:bg-accent hover:text-accent-foreground cursor-pointer"
-        >
-          <ArrowLeft className="size-4" />
-        </button>
-      </div>
+      {maxIndex > 0 && (
+        <div className="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={handlePrev}
+            aria-label="الآراء السابقة"
+            className="grid size-10 cursor-pointer place-items-center rounded-full border border-input bg-background shadow-sm transition hover:bg-accent hover:text-accent-foreground"
+          >
+            <ArrowRight className="size-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={handleNext}
+            aria-label="الآراء التالية"
+            className="grid size-10 cursor-pointer place-items-center rounded-full border border-input bg-background shadow-sm transition hover:bg-accent hover:text-accent-foreground"
+          >
+            <ArrowLeft className="size-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

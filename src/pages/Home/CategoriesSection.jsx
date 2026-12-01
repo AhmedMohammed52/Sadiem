@@ -41,7 +41,7 @@ export default function CategoriesSection() {
   if (!categories.length) return null;
 
   return (
-    <section className="category-ambient ambient-section ambient-section-reverse mx-auto max-w-7xl px-4 py-14 md:px-8 md:py-20">
+    <section className="mx-auto max-w-7xl bg-white px-4 py-14 md:px-8 md:py-20">
       <div className="mb-8 text-center">
         <h2 className="font-display text-3xl font-bold md:text-4xl">
           تسوقي حسب احتياجك

@@ -30,6 +30,9 @@ export default function CheckoutPage() {
     notes: "",
   });
 
+  const [deliveryMethod, setDeliveryMethod] = useState("delivery");
+  const [paymentMethod, setPaymentMethod] = useState("cod");
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
 
@@ -64,6 +67,24 @@ export default function CheckoutPage() {
     setSubmitError("");
   };
 
+  const handleDeliveryMethodChange = (method) => {
+    setDeliveryMethod(method);
+
+    setErrors((prev) => {
+      const updated = { ...prev };
+
+      if (method === "pickup") {
+        delete updated.governorate;
+        delete updated.city;
+        delete updated.address;
+      }
+
+      return updated;
+    });
+
+    setSubmitError("");
+  };
+
   const handleUpdateQuantity = (id, delta) => {
     if (delta > 0) {
       increaseQuantity(id);
@@ -80,10 +101,15 @@ export default function CheckoutPage() {
     const requiredFields = [
       ["name", "الاسم مطلوب"],
       ["phone", "رقم الموبايل مطلوب"],
-      ["governorate", "اختاري المحافظة"],
-      ["city", "المدينة أو المنطقة مطلوبة"],
-      ["address", "العنوان بالتفصيل مطلوب"],
     ];
+
+    if (deliveryMethod === "delivery") {
+      requiredFields.push(
+        ["governorate", "اختاري المحافظة"],
+        ["city", "المدينة أو المنطقة مطلوبة"],
+        ["address", "العنوان بالتفصيل مطلوب"],
+      );
+    }
 
     requiredFields.forEach(([field, message]) => {
       if (!String(formData[field] || "").trim()) {
@@ -131,26 +157,27 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      // تسجيل الطلب في قاعدة البيانات
       const order = await createOrder(
         {
           customer_name: formData.name.trim(),
           phone: cleanPhone,
-          governorate: formData.governorate,
-          city: formData.city.trim(),
-          address: formData.address.trim(),
+
+          governorate:
+            deliveryMethod === "delivery" ? formData.governorate : "",
+          city: deliveryMethod === "delivery" ? formData.city.trim() : "",
+          address: deliveryMethod === "delivery" ? formData.address.trim() : "",
+
           notes: formData.notes.trim(),
           subtotal: cartTotal,
           discount: 0,
-          payment_method: "cod",
+
+          payment_method: paymentMethod,
+          delivery_method: deliveryMethod,
         },
         cart,
       );
 
-      // تفريغ الشنطة بعد نجاح تسجيل الطلب
       clearCart();
-
-      // عرض شاشة نجاح الطلب
       setCompletedOrder(order);
     } catch (error) {
       console.error("Create order error:", error);
@@ -182,7 +209,7 @@ export default function CheckoutPage() {
           <p className="mx-auto mt-4 max-w-md text-sm leading-7 text-muted-foreground">
             شكرًا لثقتك في سديم ❤️
             <br />
-            سيتم التواصل معك في أقرب وقت لتأكيد الأوردر وتفاصيل الدفع.
+            سيتم التواصل معك في أقرب وقت لتأكيد الأوردر وتفاصيل الاستلام والدفع.
           </p>
 
           <div className="mt-8 rounded-2xl bg-muted/50 p-5">
@@ -255,6 +282,8 @@ export default function CheckoutPage() {
             formData={formData}
             onChange={handleInputChange}
             errors={errors}
+            deliveryMethod={deliveryMethod}
+            onDeliveryMethodChange={handleDeliveryMethodChange}
           />
 
           {submitError && (
@@ -271,6 +300,9 @@ export default function CheckoutPage() {
         <OrderSummary
           cartItems={cart}
           subtotal={cartTotal}
+          deliveryMethod={deliveryMethod}
+          paymentMethod={paymentMethod}
+          onPaymentMethodChange={setPaymentMethod}
           onUpdateQuantity={handleUpdateQuantity}
           onRemove={removeFromCart}
           hasUnavailableItems={unavailableItems.length > 0}

@@ -3,8 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   getReviews,
-  createReview,
-  updateReview,
+  createScreenshotReview,
   updateReviewStatus as saveReviewStatus,
   deleteReview as removeReview,
 } from "../../../services/reviewsService";
@@ -45,7 +44,6 @@ export default function Reviews() {
   const [updatingReviews, setUpdatingReviews] = useState({});
   const updatingReviewsRef = useRef(new Set());
 
-  // جلب التقييمات من Supabase
   const fetchReviews = useCallback(async ({ showLoading = true } = {}) => {
     try {
       if (showLoading) setLoading(true);
@@ -55,12 +53,7 @@ export default function Reviews() {
       const data = await getReviews();
       setReviews(data);
     } catch (err) {
-      const message = getAdminErrorMessage(
-        err,
-        "حدث خطأ أثناء تحميل التقييمات.",
-      );
-
-      setError(message);
+      setError(getAdminErrorMessage(err, "حدث خطأ أثناء تحميل التقييمات."));
     } finally {
       if (showLoading) setLoading(false);
     }
@@ -70,16 +63,23 @@ export default function Reviews() {
     fetchReviews();
   }, [fetchReviews]);
 
-  // إحصائيات التقييمات
+  // الإحصائيات مع تجاهل تقييمات Screenshot التي لا تحتوي على نجوم
   const stats = useMemo(() => {
     const approved = reviews.filter((review) => review.status === "approved");
 
     const pending = reviews.filter((review) => review.status === "pending");
 
+    const ratedReviews = approved.filter(
+      (review) =>
+        Number.isFinite(Number(review.rating)) &&
+        review.rating !== null &&
+        review.rating !== "",
+    );
+
     const average =
-      approved.length > 0
-        ? approved.reduce((sum, review) => sum + Number(review.rating), 0) /
-          approved.length
+      ratedReviews.length > 0
+        ? ratedReviews.reduce((sum, review) => sum + Number(review.rating), 0) /
+          ratedReviews.length
         : 0;
 
     return {
@@ -96,8 +96,10 @@ export default function Reviews() {
 
     return reviews.filter((review) => {
       const matchesSearch =
+        !searchValue ||
         (review.customerName || "").toLowerCase().includes(searchValue) ||
-        (review.productName || "").toLowerCase().includes(searchValue);
+        (review.productName || "").toLowerCase().includes(searchValue) ||
+        (review.comment || "").toLowerCase().includes(searchValue);
 
       const matchesStatus = status === "all" || review.status === status;
 
@@ -121,56 +123,33 @@ export default function Reviews() {
     setSelectedReview(null);
   };
 
-  // إضافة أو تعديل تقييم
-  const saveReview = async (reviewData) => {
+  // إضافة Screenshot ونشرها مباشرة
+  const saveReview = async (imageFile) => {
     if (saving) return;
 
     try {
       setSaving(true);
       setError("");
 
-      let savedReview;
+      const savedReview = await createScreenshotReview(imageFile);
 
-      if (drawerMode === "edit" && selectedReview) {
-        savedReview = await updateReview(selectedReview.id, reviewData);
-
-        setReviews((prev) =>
-          prev.map((review) =>
-            review.id === selectedReview.id ? savedReview : review,
-          ),
-        );
-
-        setSelectedReview(savedReview);
-
-        showToast({
-          type: "success",
-          title: "تم تعديل التقييم",
-          message: "تم حفظ التعديلات بنجاح.",
-        });
-      } else {
-        savedReview = await createReview({
-          ...reviewData,
-          status: "pending",
-        });
-
-        setReviews((prev) => [savedReview, ...prev]);
-
-        showToast({
-          type: "success",
-          title: "تمت إضافة التقييم",
-          message: "تمت إضافة التقييم بنجاح وهو الآن بانتظار المراجعة.",
-        });
-      }
+      setReviews((prev) => [savedReview, ...prev]);
 
       setDrawerOpen(false);
       setSelectedReview(null);
+
+      showToast({
+        type: "success",
+        title: "تم رفع التقييم ونشره",
+        message: "ظهرت صورة التقييم ضمن آراء العملاء.",
+      });
     } catch (err) {
       showToast({
         type: "error",
-        title: "تعذر حفظ التقييم",
+        title: "تعذر رفع التقييم",
         message: getAdminErrorMessage(
           err,
-          "حدث خطأ أثناء حفظ التقييم. حاول مرة أخرى.",
+          "حدث خطأ أثناء رفع الصورة. حاول مرة أخرى.",
         ),
       });
     } finally {
@@ -199,9 +178,6 @@ export default function Reviews() {
       [reviewId]: newStatus,
     }));
 
-    setError("");
-
-    // تحديث الحالة مباشرة في الواجهة
     setReviews((prev) =>
       prev.map((review) =>
         String(review.id) === reviewId
@@ -235,7 +211,6 @@ export default function Reviews() {
               : "تم تحديث حالة التقييم بنجاح.",
       });
     } catch (err) {
-      // إرجاع الحالة القديمة في حالة فشل التحديث
       setReviews((prev) =>
         prev.map((review) =>
           String(review.id) === reviewId
@@ -269,7 +244,6 @@ export default function Reviews() {
     }
   };
 
-  // حذف تقييم
   const handleDeleteReview = (reviewOrId) => {
     const review =
       typeof reviewOrId === "object"
@@ -281,20 +255,18 @@ export default function Reviews() {
     setDeletingReview(review);
   };
 
-  // تنفيذ الحذف بعد التأكيد
   const handleConfirmDelete = async () => {
     if (!deletingReview || isDeleting) return;
 
     try {
       setIsDeleting(true);
 
-      await removeReview(deletingReview.id);
+      const result = await removeReview(deletingReview.id);
 
       setReviews((prev) =>
         prev.filter((review) => review.id !== deletingReview.id),
       );
 
-      // إغلاق الدراور لو التقييم المحذوف هو المعروض
       if (selectedReview?.id === deletingReview.id) {
         setDrawerOpen(false);
         setSelectedReview(null);
@@ -303,9 +275,11 @@ export default function Reviews() {
       setDeletingReview(null);
 
       showToast({
-        type: "success",
+        type: result.storageCleanupFailed ? "warning" : "success",
         title: "تم حذف التقييم",
-        message: "تم حذف التقييم بنجاح.",
+        message: result.storageCleanupFailed
+          ? "تم حذف التقييم، لكن تعذر حذف الصورة من التخزين. راجع Storage لاحقًا."
+          : "تم حذف التقييم وصورته بنجاح.",
       });
     } catch (err) {
       showToast({
@@ -321,10 +295,8 @@ export default function Reviews() {
     }
   };
 
-  // إغلاق نافذة التأكيد
   const handleCancelDelete = () => {
     if (isDeleting) return;
-
     setDeletingReview(null);
   };
 
@@ -402,7 +374,7 @@ export default function Reviews() {
         title="حذف التقييم"
         description={
           deletingReview
-            ? `هل أنت متأكد من حذف تقييم "${deletingReview.customerName}"؟ لا يمكن التراجع عن هذا الإجراء بعد الحذف.`
+            ? `هل أنت متأكد من حذف تقييم "${deletingReview.customerName || "عميلة سديم"}"؟ لا يمكن التراجع عن هذا الإجراء.`
             : ""
         }
         confirmText="نعم، احذف التقييم"

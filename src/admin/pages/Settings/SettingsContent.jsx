@@ -2,10 +2,12 @@ import StoreSettings from "./StoreSettings";
 import SocialSettings from "./SocialSettings";
 import AccountSettings from "./AccountSettings";
 import PushNotificationSettings from "./PushNotificationSettings";
+import PaymentSettings from "./PaymentSettings";
 
 const COMPONENTS = {
   store: StoreSettings,
   social: SocialSettings,
+  payments: PaymentSettings,
   account: AccountSettings,
   notifications: PushNotificationSettings,
 };

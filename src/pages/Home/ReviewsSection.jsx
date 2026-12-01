@@ -1,14 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import ReviewCard from "../../components/ui/ReviewCard";
 import ReviewsCarousel from "../../components/ui/ReviewsCarousel";
 
 import { getStorefrontReviews } from "../../services/reviewsService";
+import { useReviewImageLightbox } from "../../context/ReviewImageLightboxContext";
 
 export default function ReviewsSection() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [isMobilePaused, setIsMobilePaused] = useState(false);
 
+  const mobileContainerRef = useRef(null);
+  const resumeTimerRef = useRef(null);
+
+  const { setGallery } = useReviewImageLightbox();
+
+  // Fetch Reviews
   useEffect(() => {
     let isMounted = true;
 
@@ -35,10 +43,100 @@ export default function ReviewsSection() {
     };
   }, []);
 
+  // Register Review Images
+  useEffect(() => {
+    const images = reviews
+      .filter((review) => review.screenshotUrl)
+      .map((review) => ({
+        src: review.screenshotUrl,
+        alt: `صورة تقييم ${review.name || "عميلة سديم"}`,
+      }));
+
+    setGallery(images);
+  }, [reviews, setGallery]);
+
+  // Scroll to Mobile Review
+  const scrollToMobileReview = (index) => {
+    const container = mobileContainerRef.current;
+    const card = container?.children[index];
+
+    if (!container || !card) return;
+
+    card.scrollIntoView({
+      behavior: "smooth",
+      block: "nearest",
+      inline: "center",
+    });
+  };
+
+  // Pause Autoplay Temporarily After User Interaction
+  const pauseMobileAutoplay = () => {
+    setIsMobilePaused(true);
+
+    clearTimeout(resumeTimerRef.current);
+
+    resumeTimerRef.current = setTimeout(() => {
+      setIsMobilePaused(false);
+    }, 4000);
+  };
+
+  // Mobile Autoplay
+  useEffect(() => {
+    if (reviews.length <= 1 || isMobilePaused) return;
+
+    const interval = setInterval(() => {
+      if (document.hidden) return;
+
+      const container = mobileContainerRef.current;
+      if (!container) return;
+
+      const cards = Array.from(container.children);
+      if (!cards.length) return;
+
+      const containerCenter =
+        container.getBoundingClientRect().left +
+        container.getBoundingClientRect().width / 2;
+
+      let currentIndex = 0;
+      let closestDistance = Infinity;
+
+      cards.forEach((card, index) => {
+        const rect = card.getBoundingClientRect();
+
+        const distance = Math.abs(
+          containerCenter - (rect.left + rect.width / 2),
+        );
+
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          currentIndex = index;
+        }
+      });
+
+      const nextIndex = currentIndex >= cards.length - 1 ? 0 : currentIndex + 1;
+
+      scrollToMobileReview(nextIndex);
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [reviews.length, isMobilePaused]);
+
+  // Detect Manual Scrolling
+  const handleMobileScroll = () => {
+    pauseMobileAutoplay();
+  };
+
+  // Clear Timer on Unmount
+  useEffect(() => {
+    return () => {
+      clearTimeout(resumeTimerRef.current);
+    };
+  }, []);
+
   if (!loading && reviews.length === 0) return null;
 
   return (
-    <section className="border-t py-16 md:py-24 overflow-hidden" dir="rtl">
+    <section className="overflow-hidden border-t py-16 md:py-24" dir="rtl">
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="mb-8">
           <h2 className="font-display text-3xl font-bold md:text-4xl">
@@ -46,7 +144,7 @@ export default function ReviewsSection() {
           </h2>
 
           <p className="mt-2 text-muted-foreground">
-            تجارب حقيقية من عملائنا مع منتجات سديم
+            تجارب حقيقية من عميلات سديم
           </p>
         </div>
 
@@ -55,14 +153,21 @@ export default function ReviewsSection() {
             {[1, 2, 3].map((item) => (
               <div
                 key={item}
-                className="h-52 min-w-[85%] animate-pulse rounded-xl bg-muted sm:min-w-80 md:min-w-0 md:flex-1"
+                className="h-72 min-w-[85%] animate-pulse rounded-xl bg-muted sm:min-w-80 md:min-w-0 md:flex-1"
               />
             ))}
           </div>
         ) : (
           <>
             {/* Mobile Reviews */}
-            <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 pt-2 scroll-smooth md:hidden">
+            <div
+              ref={mobileContainerRef}
+              onScroll={handleMobileScroll}
+              onTouchStart={pauseMobileAutoplay}
+              onTouchEnd={pauseMobileAutoplay}
+              onMouseEnter={pauseMobileAutoplay}
+              className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 pt-2 scrollbar-none scroll-smooth md:hidden"
+            >
               {reviews.map((review) => (
                 <div
                   key={`m-${review.id}`}

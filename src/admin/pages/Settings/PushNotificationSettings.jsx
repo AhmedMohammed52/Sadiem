@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
   BellOff,
-  BellRing,
   Smartphone,
   ShieldCheck,
   AlertCircle,
@@ -20,6 +19,8 @@ import {
   subscribeToPushNotifications,
   unsubscribeFromPushNotifications,
 } from "../../../services/pushNotifications";
+
+import { SettingsCard } from "./SettingsFields";
 
 export default function PushNotificationSettings() {
   const { user, isAdmin, loading: authLoading } = useAuth();
@@ -161,136 +162,127 @@ export default function PushNotificationSettings() {
   const statusColor = saved ? "text-emerald-600" : "text-amber-600";
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl border border-[#E9EBF0] bg-white p-5 sm:p-6">
-        <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EEF0FF] text-[#4059E8]">
-            <BellRing size={23} />
-          </div>
+    <div className="space-y-4">
+      <SettingsCard
+        title="إشعارات الطلبات"
+        description="استقبلي إشعارًا فوريًا على جهازك عند تسجيل طلب جديد في متجر سديم، حتى عندما يكون المتجر مغلقًا."
+      >
+        <div className="space-y-4">
+          {/* حالة الاشتراك */}
+          <div className="flex flex-col gap-4 rounded-lg border border-[#E9EBF0] bg-[#FAFAFC] p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                {saved ? (
+                  <CheckCircle2
+                    size={17}
+                    className="shrink-0 text-emerald-600"
+                  />
+                ) : (
+                  <AlertCircle size={17} className="shrink-0 text-amber-500" />
+                )}
 
-          <div className="min-w-0">
-            <h3 className="text-base font-bold text-[#252833]">
-              إشعارات الطلبات
-            </h3>
+                <span className={`text-sm font-semibold ${statusColor}`}>
+                  {checking ? "جارٍ التحقق..." : statusText}
+                </span>
+              </div>
 
-            <p className="mt-1 text-sm leading-7 text-[#777D8A]">
-              استقبلي إشعارًا فوريًا على جهازك عند تسجيل طلب جديد في متجر سديم،
-              حتى عندما يكون المتجر مغلقًا.
-            </p>
-          </div>
-        </div>
-
-        <div className="my-5 border-t border-[#F0F1F4]" />
-
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              {saved ? (
-                <CheckCircle2 size={17} className="text-emerald-600" />
-              ) : (
-                <AlertCircle size={17} className="text-amber-500" />
-              )}
-
-              <span className={`text-sm font-semibold ${statusColor}`}>
-                {checking ? "جارٍ التحقق..." : statusText}
-              </span>
+              <p className="mt-2 text-[11px] text-[#A0A5B1]">
+                حالة الاشتراك على هذا الجهاز فقط.
+              </p>
             </div>
 
-            <p className="mt-2 text-xs text-[#9298A4]">
-              حالة الاشتراك على هذا الجهاز فقط.
-            </p>
+            {checking || authLoading ? (
+              <button
+                type="button"
+                disabled
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#EEF0FF] px-4 text-xs font-semibold text-[#4059E8]"
+              >
+                <LoaderCircle size={15} className="animate-spin" />
+                جارٍ التحقق
+              </button>
+            ) : saved ? (
+              <button
+                type="button"
+                onClick={handleDisable}
+                disabled={busy || !isAdmin}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : (
+                  <BellOff size={15} />
+                )}
+                إلغاء التفعيل
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleEnable}
+                disabled={
+                  busy || !supported || !isAdmin || permission === "denied"
+                }
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#4059E8] px-4 text-xs font-semibold text-white transition hover:bg-[#334BD0] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busy ? (
+                  <LoaderCircle size={15} className="animate-spin" />
+                ) : (
+                  <Bell size={15} />
+                )}
+
+                {hasSubscription ? "استكمال التفعيل" : "تفعيل الإشعارات"}
+              </button>
+            )}
           </div>
 
-          {checking || authLoading ? (
-            <button
-              type="button"
-              disabled
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#EEF0FF] px-5 text-sm font-semibold text-[#4059E8]"
-            >
-              <LoaderCircle size={17} className="animate-spin" />
-              جارٍ التحقق
-            </button>
-          ) : saved ? (
-            <button
-              type="button"
-              onClick={handleDisable}
-              disabled={busy || !isAdmin}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-            >
-              {busy ? (
-                <LoaderCircle size={17} className="animate-spin" />
-              ) : (
-                <BellOff size={17} />
-              )}
-              إلغاء التفعيل
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleEnable}
-              disabled={
-                busy || !supported || !isAdmin || permission === "denied"
-              }
-              className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#4059E8] px-5 text-sm font-semibold text-white transition hover:bg-[#344BD0] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {busy ? (
-                <LoaderCircle size={17} className="animate-spin" />
-              ) : (
-                <Bell size={17} />
-              )}
+          {/* تنبيهات الحالة */}
+          {permission === "denied" && (
+            <div className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-xs leading-6 text-amber-800">
+              لقد تم حظر الإشعارات من المتصفح. يجب السماح بها من إعدادات الموقع
+              في المتصفح قبل محاولة التفعيل مرة أخرى.
+            </div>
+          )}
 
-              {hasSubscription ? "استكمال التفعيل" : "تفعيل الإشعارات"}
-            </button>
+          {!supported && !checking && (
+            <div className="rounded-lg border border-red-100 bg-red-50 p-3 text-xs leading-6 text-red-700">
+              هذا المتصفح لا يدعم Web Push Notifications أو لا تتوفر لديه
+              متطلبات تشغيلها.
+            </div>
           )}
         </div>
+      </SettingsCard>
 
-        {permission === "denied" && (
-          <div className="mt-5 rounded-xl bg-amber-50 p-4 text-sm leading-7 text-amber-800">
-            لقد تم حظر الإشعارات من المتصفح. يجب السماح بها من إعدادات الموقع في
-            المتصفح قبل محاولة التفعيل مرة أخرى.
-          </div>
-        )}
-
-        {!supported && !checking && (
-          <div className="mt-5 rounded-xl bg-red-50 p-4 text-sm leading-7 text-red-700">
-            هذا المتصفح لا يدعم Web Push Notifications أو لا تتوفر لديه متطلبات
-            تشغيلها.
-          </div>
-        )}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-[#E9EBF0] bg-white p-4">
-          <div className="flex items-center gap-3">
-            <Smartphone size={20} className="text-[#4059E8]" />
-
-            <div>
-              <h4 className="text-sm font-bold text-[#252833]">
-                خاصية لكل جهاز
-              </h4>
-
-              <p className="mt-1 text-xs leading-6 text-[#777D8A]">
-                يمكنك تفعيل الإشعارات على أكثر من جهاز لصاحبة المتجر.
-              </p>
+      {/* معلومات الإشعارات */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <SettingsCard
+          title="خاصية لكل جهاز"
+          description="يمكنك تفعيل الإشعارات على أكثر من جهاز لصاحبة المتجر."
+        >
+          <div className="flex items-center gap-3 rounded-lg border border-[#E9EBF0] bg-[#FAFAFC] p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF0FF] text-[#4059E8]">
+              <Smartphone size={18} />
             </div>
+
+            <p className="text-xs leading-6 text-[#777D8A]">
+              الاشتراك مستقل لكل جهاز، ويمكن استخدام أكثر من جهاز لاستقبال
+              إشعارات الطلبات.
+            </p>
           </div>
-        </div>
+        </SettingsCard>
 
-        <div className="rounded-xl border border-[#E9EBF0] bg-white p-4">
-          <div className="flex items-center gap-3">
-            <ShieldCheck size={20} className="text-emerald-600" />
-
-            <div>
-              <h4 className="text-sm font-bold text-[#252833]">
-                محمية بصلاحيات المدير
-              </h4>
-
-              <p className="mt-1 text-xs leading-6 text-[#777D8A]">
-                الاشتراك مرتبط بحساب المدير وليس بحسابات العملاء.
-              </p>
+        <SettingsCard
+          title="حماية وصلاحيات"
+          description="إشعارات الطلبات مخصصة لحساب المدير."
+        >
+          <div className="flex items-center gap-3 rounded-lg border border-[#E9EBF0] bg-[#FAFAFC] p-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <ShieldCheck size={18} />
             </div>
+
+            <p className="text-xs leading-6 text-[#777D8A]">
+              الاشتراك مرتبط بحساب المدير وليس بحسابات العملاء.
+            </p>
           </div>
-        </div>
+        </SettingsCard>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   getOrders,
   updateOrderStatus as saveOrderStatus,
+  updateOrderShipping as saveOrderShipping,
 } from "../../../services/ordersService";
 
 import { getAdminErrorMessage } from "../../utils/errorHandler";
@@ -16,7 +17,7 @@ import OrdersTable from "./OrdersTable";
 import OrderDetailsDrawer from "../../components/ui/drawer/OrderDetailsDrawer";
 import PageHeader from "../../components/common/PageHeader";
 import StatsSkeleton from "../../components/common/Skelton/StatsSkeleton";
-import TableSkeleton from "../../components/common/Skelton/TableSkeleton";
+import OrdersSkeleton from "../../components/common/Skelton/OrdersSkeleton";
 
 export default function Orders() {
   const { showToast } = useAdminToast();
@@ -159,6 +160,50 @@ export default function Orders() {
     }
   };
 
+  // حفظ تكلفة الشحن
+  const handleShippingChange = async (orderId, shippingCost, order) => {
+    try {
+      const updatedOrder = await saveOrderShipping(
+        orderId,
+        shippingCost,
+        order.subtotal,
+        order.discount,
+      );
+
+      const updateOrderData = (currentOrder) =>
+        currentOrder.id === orderId
+          ? {
+              ...currentOrder,
+              shipping: updatedOrder.shipping,
+              total: updatedOrder.total,
+            }
+          : currentOrder;
+
+      setOrders((current) => current.map(updateOrderData));
+
+      setSelectedOrder((current) =>
+        current ? updateOrderData(current) : current,
+      );
+
+      showToast({
+        type: "success",
+        title: "تم حفظ تكلفة الشحن",
+        message: "تم تحديث الفاتورة والإجمالي بنجاح.",
+        duration: 2500,
+      });
+
+      return true;
+    } catch (error) {
+      showToast({
+        type: "error",
+        title: "تعذر حفظ تكلفة الشحن",
+        message: getAdminErrorMessage(error, "حدث خطأ أثناء حفظ تكلفة الشحن."),
+      });
+
+      return false;
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -180,11 +225,7 @@ export default function Orders() {
             resultsCount={0}
           />
 
-          <TableSkeleton
-            columns={8}
-            rows={5}
-            tableClassName="w-full min-w-[1100px] text-right"
-          />
+          <OrdersSkeleton />
         </>
       ) : (
         <>
@@ -209,6 +250,7 @@ export default function Orders() {
         order={selectedOrder}
         onClose={closeOrderDrawer}
         onStatusChange={handleStatusChange}
+        onShippingChange={handleShippingChange}
         isSaving={isSaving}
       />
     </div>

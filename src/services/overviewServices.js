@@ -31,6 +31,11 @@ const formatDate = (date) => {
   });
 };
 
+// حساب إجمالي المنتجات بعد الخصم بدون الشحن
+const getProductsTotal = (order) => {
+  return Number(order.subtotal || 0) - Number(order.discount || 0);
+};
+
 // التحقق من المنتجات منخفضة المخزون
 const isLowStock = (product) => {
   return (
@@ -87,7 +92,8 @@ export const getRecentOrders = async (limit = 5) => {
       order_number,
       customer_name,
       phone,
-      total,
+      subtotal,
+      discount,
       status,
       created_at
       `,
@@ -103,7 +109,7 @@ export const getRecentOrders = async (limit = 5) => {
     customer: order.customer_name || "",
     phone: order.phone || "",
     date: formatDate(order.created_at),
-    total: formatPrice(order.total),
+    total: formatPrice(getProductsTotal(order)),
     status: mapOrderStatus(order.status),
   }));
 };

@@ -23,35 +23,39 @@ export default function CategoryFilters({
 
   return (
     <FilterBar hasFilters={hasFilters} onReset={resetFilters}>
-      <FilterSearch
-        value={search}
-        onChange={setSearch}
-        placeholder="ابحث باسم التصنيف أو الرابط..."
-      />
+      <div className="w-full">
+        <FilterSearch
+          value={search}
+          onChange={setSearch}
+          placeholder="ابحث باسم التصنيف أو الرابط..."
+        />
+      </div>
 
-      <FilterSelect
-        value={status}
-        onChange={setStatus}
-        className="sm:w-40"
-        options={[
-          { value: "all", label: "كل الحالات" },
-          { value: "active", label: "نشط" },
-          { value: "inactive", label: "غير نشط" },
-        ]}
-      />
+      <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+        <FilterSelect
+          value={status}
+          onChange={setStatus}
+          className="w-full sm:w-40"
+          options={[
+            { value: "all", label: "كل الحالات" },
+            { value: "active", label: "نشط" },
+            { value: "inactive", label: "غير نشط" },
+          ]}
+        />
 
-      <FilterSelect
-        value={sort}
-        onChange={setSort}
-        className="sm:w-48"
-        options={[
-          { value: "default", label: "الترتيب الافتراضي" },
-          { value: "name", label: "حسب الاسم" },
-          { value: "products", label: "الأكثر منتجات" },
-          { value: "products-asc", label: "الأقل منتجات" },
-          { value: "newest", label: "الأحدث إضافة" },
-        ]}
-      />
+        <FilterSelect
+          value={sort}
+          onChange={setSort}
+          className="w-full sm:w-48"
+          options={[
+            { value: "default", label: "الترتيب الافتراضي" },
+            { value: "name", label: "حسب الاسم" },
+            { value: "products", label: "الأكثر منتجات" },
+            { value: "products-asc", label: "الأقل منتجات" },
+            { value: "newest", label: "الأحدث إضافة" },
+          ]}
+        />
+      </div>
     </FilterBar>
   );
 }

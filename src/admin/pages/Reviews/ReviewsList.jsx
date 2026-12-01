@@ -12,17 +12,17 @@ export default function ReviewsList({
   return (
     <div className="space-y-3">
       {reviews.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-2xl py-16 flex flex-col items-center text-center">
-          <MessageSquareOff size={35} className="text-gray-300 mb-3" />
+        <div className="flex flex-col items-center rounded-2xl border border-gray-100 bg-white py-16 text-center">
+          <MessageSquareOff size={35} className="mb-3 text-gray-300" />
 
           <h3 className="font-semibold text-gray-700">لا توجد تقييمات</h3>
 
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="mt-1 text-sm text-gray-400">
             لم يتم العثور على تقييمات مطابقة لبحثك.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {reviews.map((review) => {
             const updateAction = updatingReviews[String(review.id)] || null;
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, ShoppingBag, PackageOpen } from "lucide-react";
+import { PackageOpen, ShoppingBag, Eye } from "lucide-react";
 
 import OrderStatus from "./OrderStatus";
 
@@ -12,12 +12,80 @@ const PAGE_SIZE = 10;
 const formatPrice = (price) =>
   `${Number(price || 0).toLocaleString("en-US")} ج.م`;
 
+const getProductsTotal = (order) =>
+  Number(order.subtotal || 0) - Number(order.discount || 0);
+
 const formatDate = (date) =>
   new Date(date).toLocaleDateString("ar-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
+
+const getPaymentMethod = (method) =>
+  ({
+    cod: "الدفع عند الاستلام",
+    vodafone: "فودافون كاش",
+    instapay: "إنستاباي",
+  })[method] || method;
+
+// =========================
+// MOBILE ORDER CARD
+// =========================
+
+function MobileOrderCard({ order, onViewOrder }) {
+  return (
+    <article
+      dir="rtl"
+      role="button"
+      tabIndex={0}
+      onClick={() => onViewOrder(order)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onViewOrder(order);
+        }
+      }}
+      className="w-full cursor-pointer rounded-xl border border-[#E9EBF0] bg-white p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.03)] transition hover:border-pink-200 hover:bg-[#FCFCFD] active:scale-[0.995]"
+    >
+      {/* السطر الأول: اسم العميل يمينًا + حالة الطلب يسارًا */}
+      <div className="flex items-center justify-between gap-2.5">
+        <h3
+          dir="auto"
+          className="min-w-0 flex-1 truncate text-right text-sm font-bold text-[#22252D]"
+        >
+          {order.customer?.name || "غير متوفر"}
+        </h3>
+
+        <div className="shrink-0">
+          <OrderStatus status={order.status} />
+        </div>
+      </div>
+
+      {/* السطر الثاني: الكود والتاريخ يمينًا + إجمالي المنتجات يسارًا */}
+      <div className="mt-2.5 flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-[#8A909E]">
+          <span
+            dir="ltr"
+            className="shrink-0 font-mono font-semibold text-[#555B68]"
+          >
+            #{order.orderNumber || order.id}
+          </span>
+          <span className="shrink-0">•</span>
+          <span className="truncate">{formatDate(order.date)}</span>
+        </div>
+
+        <span dir="ltr" className="shrink-0 text-xs font-bold text-[#22252D]">
+          {formatPrice(getProductsTotal(order))}
+        </span>
+      </div>
+    </article>
+  );
+}
+
+// =========================
+// MAIN TABLE
+// =========================
 
 export default function OrdersTable({ orders = [], onViewOrder }) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,7 +108,7 @@ export default function OrdersTable({ orders = [], onViewOrder }) {
   );
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E9EBF0] bg-white">
+    <div className="w-full overflow-hidden rounded-xl border border-[#E9EBF0] bg-white">
       {orders.length === 0 ? (
         <TableEmptyState
           icon={PackageOpen}
@@ -49,7 +117,19 @@ export default function OrdersTable({ orders = [], onViewOrder }) {
         />
       ) : (
         <>
-          <div className="w-full overflow-x-auto">
+          {/* MOBILE VIEW */}
+          <div className="w-full space-y-3 bg-[#F8F9FB] p-0 lg:hidden">
+            {paginatedOrders.map((order) => (
+              <MobileOrderCard
+                key={order.id}
+                order={order}
+                onViewOrder={onViewOrder}
+              />
+            ))}
+          </div>
+
+          {/* DESKTOP VIEW */}
+          <div className="hidden w-full overflow-x-auto lg:block">
             <table className="w-full min-w-225 text-right">
               <TableHead
                 columns={[
@@ -116,15 +196,11 @@ export default function OrdersTable({ orders = [], onViewOrder }) {
                     </td>
 
                     <td className="px-5 py-4 text-xs font-bold text-[#22252D]">
-                      {formatPrice(order.total)}
+                      {formatPrice(getProductsTotal(order))}
                     </td>
 
                     <td className="px-5 py-4 text-[11px] text-[#777D8A]">
-                      {{
-                        cod: "الدفع عند الاستلام",
-                        vodafone: "فودافون كاش",
-                        instapay: "إنستاباي",
-                      }[order.paymentMethod] || order.paymentMethod}
+                      {getPaymentMethod(order.paymentMethod)}
                     </td>
 
                     <td className="px-5 py-4">

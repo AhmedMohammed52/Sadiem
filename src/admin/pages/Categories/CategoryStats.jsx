@@ -12,14 +12,18 @@ export default function CategoryStats({ categories, getProductCount }) {
 
   return (
     <StatsGrid columns={3}>
-      {STAT_CONFIG.map((stat) => (
-        <StatCard
+      {STAT_CONFIG.map((stat, index) => (
+        <div
           key={stat.key}
-          title={stat.title}
-          value={stats[stat.key]}
-          icon={stat.icon}
-          color={stat.color}
-        />
+          className={index === 2 ? "col-span-2 sm:col-span-1" : ""}
+        >
+          <StatCard
+            title={stat.title}
+            value={stats[stat.key]}
+            icon={stat.icon}
+            color={stat.color}
+          />
+        </div>
       ))}
     </StatsGrid>
   );
