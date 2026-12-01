@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PackagePlus, Save, LoaderCircle } from "lucide-react";
+import { PackagePlus, Save, LoaderCircle, ChevronDown } from "lucide-react";
 
 import BaseDrawer from "../../common/Drawer";
 
@@ -183,7 +183,7 @@ export default function ProductDrawer({
 
   const drawerDescription = isDuplicating
     ? "أنشئ منتجًا جديدًا باستخدام بيانات المنتج الأصلي"
-    : "أدخل بيانات المنتج وتفاصيله وصوره";
+    : "أدخل البيانات الأساسية، ويمكنك إضافة التفاصيل لاحقًا";
 
   const submitButtonText = isDuplicating
     ? "إنشاء النسخة"
@@ -241,7 +241,7 @@ export default function ProductDrawer({
       <form
         id="product-form"
         onSubmit={handleSubmit}
-        className="space-y-6 p-5 sm:p-6"
+        className="space-y-5 p-5 sm:p-6"
       >
         {/* Basic Information */}
         <section className="space-y-4">
@@ -251,7 +251,7 @@ export default function ProductDrawer({
             </h3>
 
             <p className="mt-1 text-xs text-[#999EAA]">
-              اسم المنتج والتصنيف والبيانات الأساسية
+              البيانات الأساسية اللازمة لإضافة المنتج
             </p>
           </div>
 
@@ -328,7 +328,7 @@ export default function ProductDrawer({
             </h3>
 
             <p className="mt-1 text-xs text-[#999EAA]">
-              أدخل السعر الحالي والسعر قبل الخصم
+              حدد سعر البيع والخصم إن وجد
             </p>
           </div>
 
@@ -408,48 +408,69 @@ export default function ProductDrawer({
 
         <div className="border-t border-[#F0F1F5]" />
 
-        {/* Product Content */}
-        <ProductContentFields form={form} updateField={updateField} />
-
-        <div className="border-t border-[#F0F1F5]" />
-
-        {/* Stock */}
-        <section className="space-y-3">
-          <div>
-            <h3 className="text-sm font-bold text-[#22252D]">المخزون</h3>
-
-            <p className="mt-1 text-xs text-[#999EAA]">
-              حدد الكمية المتاحة للبيع
-            </p>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-xs font-semibold text-[#555B68]">
-              الكمية المتاحة
-            </label>
-
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={form.stock}
-              onChange={(e) => updateField("stock", e.target.value)}
-              className="h-11 w-full rounded-lg border border-[#E9EBF0] px-3 text-sm outline-none transition focus:border-[#4059E8] focus:ring-2 focus:ring-[#4059E8]/10"
-            />
-
-            {errors.stock && (
-              <p className="mt-1 text-xs text-red-500">{errors.stock}</p>
-            )}
-          </div>
-        </section>
-
-        <div className="border-t border-[#F0F1F5]" />
-
         {/* Product Images */}
         <ProductImageGallery
           images={form.images}
           onChange={(images) => updateField("images", images)}
         />
+
+        <div className="border-t border-[#F0F1F5]" />
+
+        {/* Additional Details */}
+        <details className="group rounded-xl border border-[#E9EBF0]">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4">
+            <div>
+              <h3 className="text-sm font-bold text-[#22252D]">
+                تفاصيل إضافية
+              </h3>
+
+              <p className="mt-1 text-xs text-[#999EAA]">
+                الوصف والمميزات والتفاصيل والمكونات والمخزون
+              </p>
+            </div>
+
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F5F6FA] transition-transform group-open:rotate-180">
+              <ChevronDown size={16} className="text-[#777D89]" />
+            </div>
+          </summary>
+
+          <div className="space-y-6 border-t border-[#F0F1F5] p-4">
+            {/* Product Content */}
+            <ProductContentFields form={form} updateField={updateField} />
+
+            <div className="border-t border-[#F0F1F5]" />
+
+            {/* Stock */}
+            <section className="space-y-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#22252D]">المخزون</h3>
+
+                <p className="mt-1 text-xs text-[#999EAA]">
+                  حدد الكمية المتاحة للبيع
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-[#555B68]">
+                  الكمية المتاحة
+                </label>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={form.stock}
+                  onChange={(e) => updateField("stock", e.target.value)}
+                  className="h-11 w-full rounded-lg border border-[#E9EBF0] px-3 text-sm outline-none transition focus:border-[#4059E8] focus:ring-2 focus:ring-[#4059E8]/10"
+                />
+
+                {errors.stock && (
+                  <p className="mt-1 text-xs text-red-500">{errors.stock}</p>
+                )}
+              </div>
+            </section>
+          </div>
+        </details>
       </form>
     </BaseDrawer>
   );
