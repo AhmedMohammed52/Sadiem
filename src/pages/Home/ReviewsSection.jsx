@@ -10,7 +10,9 @@ export default function ReviewsSection() {
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isMobilePaused, setIsMobilePaused] = useState(false);
+  const [isSectionVisible, setIsSectionVisible] = useState(false);
 
+  const sectionRef = useRef(null);
   const mobileContainerRef = useRef(null);
   const resumeTimerRef = useRef(null);
 
@@ -55,21 +57,49 @@ export default function ReviewsSection() {
     setGallery(images);
   }, [reviews, setGallery]);
 
-  // Scroll to Mobile Review
+  // Detect Section Visibility
+  useEffect(() => {
+    const section = sectionRef.current;
+
+    if (!section) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsSectionVisible(entry.isIntersecting);
+      },
+      {
+        threshold: 0.1,
+      },
+    );
+
+    observer.observe(section);
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Scroll Horizontally Without Moving the Page
   const scrollToMobileReview = (index) => {
     const container = mobileContainerRef.current;
     const card = container?.children[index];
 
     if (!container || !card) return;
 
-    card.scrollIntoView({
+    const containerRect = container.getBoundingClientRect();
+    const cardRect = card.getBoundingClientRect();
+
+    const containerCenter = containerRect.left + containerRect.width / 2;
+
+    const cardCenter = cardRect.left + cardRect.width / 2;
+
+    const distance = cardCenter - containerCenter;
+
+    container.scrollBy({
+      left: distance,
       behavior: "smooth",
-      block: "nearest",
-      inline: "center",
     });
   };
 
-  // Pause Autoplay Temporarily After User Interaction
+  // Pause Autoplay After User Interaction
   const pauseMobileAutoplay = () => {
     setIsMobilePaused(true);
 
@@ -82,7 +112,14 @@ export default function ReviewsSection() {
 
   // Mobile Autoplay
   useEffect(() => {
-    if (reviews.length <= 1 || isMobilePaused) return;
+    if (
+      reviews.length <= 1 ||
+      isMobilePaused ||
+      !isSectionVisible ||
+      window.matchMedia("(min-width: 768px)").matches
+    ) {
+      return;
+    }
 
     const interval = setInterval(() => {
       if (document.hidden) return;
@@ -119,12 +156,7 @@ export default function ReviewsSection() {
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [reviews.length, isMobilePaused]);
-
-  // Detect Manual Scrolling
-  const handleMobileScroll = () => {
-    pauseMobileAutoplay();
-  };
+  }, [reviews.length, isMobilePaused, isSectionVisible]);
 
   // Clear Timer on Unmount
   useEffect(() => {
@@ -136,7 +168,11 @@ export default function ReviewsSection() {
   if (!loading && reviews.length === 0) return null;
 
   return (
-    <section className="overflow-hidden border-t py-16 md:py-24" dir="rtl">
+    <section
+      ref={sectionRef}
+      className="overflow-hidden border-t py-16 md:py-24"
+      dir="rtl"
+    >
       <div className="mx-auto max-w-7xl px-4 md:px-8">
         <div className="mb-8">
           <h2 className="font-display text-3xl font-bold md:text-4xl">
@@ -162,10 +198,8 @@ export default function ReviewsSection() {
             {/* Mobile Reviews */}
             <div
               ref={mobileContainerRef}
-              onScroll={handleMobileScroll}
               onTouchStart={pauseMobileAutoplay}
               onTouchEnd={pauseMobileAutoplay}
-              onMouseEnter={pauseMobileAutoplay}
               className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 pt-2 scrollbar-none scroll-smooth md:hidden"
             >
               {reviews.map((review) => (

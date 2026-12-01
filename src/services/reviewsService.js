@@ -6,6 +6,24 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+export const REVIEW_SOURCES = [
+  "whatsapp",
+  "messenger",
+  "facebook",
+  "instagram",
+  "tiktok",
+];
+
+export const REVIEW_SOURCE_LABELS = {
+  whatsapp: "واتساب",
+  messenger: "ماسينجر",
+  facebook: "فيسبوك",
+  instagram: "إنستاجرام",
+  tiktok: "تيك توك",
+  website: "الموقع",
+  manual: "إضافة يدوية",
+};
+
 // تحويل بيانات التقييم من قاعدة البيانات إلى شكل React
 const mapReview = (review, privateDetails = {}) => ({
   id: review.id,
@@ -41,6 +59,13 @@ const mapReviewToDatabase = (data) => ({
   screenshot_url: data.screenshotUrl || "",
   status: data.status || "pending",
 });
+
+// التحقق من منصة التقييم
+const validateReviewSource = (source) => {
+  if (!REVIEW_SOURCES.includes(source)) {
+    throw new Error("منصة التقييم غير صحيحة.");
+  }
+};
 
 // التحقق من صورة التقييم
 const validateReviewImage = (file) => {
@@ -144,22 +169,30 @@ export const getStorefrontReviews = async () => {
 
   if (error) throw error;
 
-  return (data || []).map((review) => ({
-    id: review.id,
-    name: review.customer_name || "عميلة سديم",
-    initial: (review.customer_name || "س").trim().charAt(0),
-    comment: review.content || "",
-    rating: review.rating ?? null,
-    date: review.review_date,
-    badge: review.source === "whatsapp" ? "من واتساب" : "",
-    screenshotUrl: review.screenshot_url || "",
-    isScreenshot: Boolean(review.screenshot_url),
-  }));
+  return (data || []).map((review) => {
+    const source = review.source || "whatsapp";
+
+    return {
+      id: review.id,
+      name: review.customer_name || "عميلة سديم",
+      initial: (review.customer_name || "س").trim().charAt(0),
+      comment: review.content || "",
+      rating: review.rating ?? null,
+      date: review.review_date,
+      source,
+      badge: REVIEW_SOURCE_LABELS[source]
+        ? `من ${REVIEW_SOURCE_LABELS[source]}`
+        : "",
+      screenshotUrl: review.screenshot_url || "",
+      isScreenshot: Boolean(review.screenshot_url),
+    };
+  });
 };
 
 // رفع Screenshot وإنشاء تقييم منشور مباشرة
-export const createScreenshotReview = async (file) => {
+export const createScreenshotReview = async (file, source = "whatsapp") => {
   validateReviewImage(file);
+  validateReviewSource(source);
 
   const imagePath = createImagePath(file);
 
@@ -182,7 +215,7 @@ export const createScreenshotReview = async (file) => {
     rating: null,
     title: "",
     content: null,
-    source: "whatsapp",
+    source,
     product_id: null,
     product_name: "",
     review_date: new Date().toISOString().slice(0, 10),
@@ -274,6 +307,22 @@ export const updateReview = async (id, data) => {
   if (privateError) throw privateError;
 
   return mapReview(review, privateData);
+};
+
+// تحديث منصة التقييم فقط دون التأثير على باقي بياناته
+export const updateReviewSource = async (id, source) => {
+  validateReviewSource(source);
+
+  const { data, error } = await supabase
+    .from("reviews")
+    .update({ source })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) throw error;
+
+  return mapReview(data);
 };
 
 // تغيير حالة التقييم

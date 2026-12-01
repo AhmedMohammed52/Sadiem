@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   X,
   ShieldCheck,
+  Save,
 } from "lucide-react";
 
 import BaseDrawer from "../../common/Drawer";
@@ -24,8 +25,20 @@ const statusLabels = {
   rejected: "مرفوض",
 };
 
+const sourceOptions = [
+  { value: "whatsapp", label: "واتساب" },
+  { value: "messenger", label: "ماسينجر" },
+  { value: "facebook", label: "فيسبوك" },
+  { value: "instagram", label: "إنستاجرام" },
+  { value: "tiktok", label: "تيك توك" },
+];
+
 const sourceLabels = {
   whatsapp: "واتساب",
+  messenger: "ماسينجر",
+  facebook: "فيسبوك",
+  instagram: "إنستاجرام",
+  tiktok: "تيك توك",
   website: "الموقع",
   manual: "إضافة يدوية",
 };
@@ -36,17 +49,24 @@ export default function ReviewDetailsDrawer({
   mode,
   onClose,
   onSave,
+  onSaveSource,
   onApprove,
   onReject,
   onDelete,
   saving = false,
+  savingSource = false,
 }) {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [fileError, setFileError] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [selectedSource, setSelectedSource] = useState("whatsapp");
 
   const isAdding = mode === "add";
+
+  const currentSource = review?.source || "whatsapp";
+
+  const sourceChanged = selectedSource !== currentSource;
 
   useEffect(() => {
     if (!open) return;
@@ -54,7 +74,8 @@ export default function ReviewDetailsDrawer({
     setSelectedFile(null);
     setFileError("");
     setLightboxOpen(false);
-  }, [open, mode, review?.id]);
+    setSelectedSource(review?.source || "whatsapp");
+  }, [open, mode, review?.id, review?.source]);
 
   useEffect(() => {
     if (!selectedFile) {
@@ -110,7 +131,13 @@ export default function ReviewDetailsDrawer({
 
     if (!selectedFile || saving) return;
 
-    onSave(selectedFile);
+    onSave(selectedFile, selectedSource);
+  };
+
+  const handleSaveSource = () => {
+    if (!review || !sourceChanged || savingSource) return;
+
+    onSaveSource(review.id, selectedSource);
   };
 
   const title = isAdding ? "إضافة تقييم جديد" : "تفاصيل التقييم";
@@ -166,7 +193,7 @@ export default function ReviewDetailsDrawer({
               {review.status !== "approved" && (
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || savingSource}
                   onClick={() => onApprove(review.id)}
                   className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-50 px-3 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 disabled:opacity-60"
                 >
@@ -178,7 +205,7 @@ export default function ReviewDetailsDrawer({
               {review.status !== "rejected" && (
                 <button
                   type="button"
-                  disabled={saving}
+                  disabled={saving || savingSource}
                   onClick={() => onReject(review.id)}
                   className="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-orange-50 px-3 text-xs font-semibold text-orange-600 transition-colors hover:bg-orange-100 disabled:opacity-60"
                 >
@@ -189,7 +216,7 @@ export default function ReviewDetailsDrawer({
 
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || savingSource}
                 onClick={() => onDelete(review)}
                 className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-500 transition-colors hover:bg-red-100 disabled:opacity-60"
                 title="حذف"
@@ -225,6 +252,29 @@ export default function ReviewDetailsDrawer({
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* منصة التقييم */}
+            <div>
+              <label
+                htmlFor="review-source"
+                className="mb-2 block text-xs font-semibold text-[#555B68]"
+              >
+                منصة التقييم
+              </label>
+
+              <select
+                id="review-source"
+                value={selectedSource}
+                onChange={(event) => setSelectedSource(event.target.value)}
+                className="h-11 w-full rounded-lg border border-[#E9EBF0] bg-white px-3 text-sm text-[#333844] outline-none transition focus:border-[#4059E8] focus:ring-2 focus:ring-[#4059E8]/10"
+              >
+                {sourceOptions.map((source) => (
+                  <option key={source.value} value={source.value}>
+                    {source.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -369,10 +419,10 @@ export default function ReviewDetailsDrawer({
                   </div>
 
                   <div className="rounded-xl border border-[#E9EBF0] p-3">
-                    <p className="mb-2 text-xs text-[#9298A4]">مصدر التقييم</p>
+                    <p className="mb-2 text-xs text-[#9298A4]">الحالة</p>
 
                     <p className="text-sm font-medium text-[#444A55]">
-                      {sourceLabels[review.source] || "غير محدد"}
+                      {statusLabels[review.status] || "غير محدد"}
                     </p>
                   </div>
                 </section>
@@ -417,6 +467,58 @@ export default function ReviewDetailsDrawer({
                 </section>
               </>
             )}
+
+            {/* تعديل منصة التقييم */}
+            <section className="rounded-xl border border-[#E9EBF0] p-4">
+              <label
+                htmlFor="edit-review-source"
+                className="mb-2 block text-sm font-bold text-[#22252D]"
+              >
+                منصة التقييم
+              </label>
+
+              <select
+                id="edit-review-source"
+                value={selectedSource}
+                onChange={(event) => setSelectedSource(event.target.value)}
+                disabled={savingSource}
+                className="h-11 w-full rounded-lg border border-[#E9EBF0] bg-white px-3 text-sm text-[#444A55] outline-none transition focus:border-[#4059E8] focus:ring-2 focus:ring-[#4059E8]/10 disabled:opacity-60"
+              >
+                {sourceOptions.map((source) => (
+                  <option key={source.value} value={source.value}>
+                    {source.label}
+                  </option>
+                ))}
+
+                {/* الحفاظ على المصادر القديمة غير الموجودة في القائمة */}
+                {!sourceOptions.some(
+                  (source) => source.value === currentSource,
+                ) && (
+                  <option value={currentSource}>
+                    {sourceLabels[currentSource] || "مصدر غير محدد"}
+                  </option>
+                )}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleSaveSource}
+                disabled={!sourceChanged || savingSource}
+                className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#4059E8] text-xs font-semibold text-white transition-colors hover:bg-[#3048D5] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {savingSource ? (
+                  <>
+                    <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                    جاري حفظ المنصة...
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    حفظ منصة التقييم
+                  </>
+                )}
+              </button>
+            </section>
           </div>
         ) : (
           <div className="flex min-h-48 items-center justify-center p-6 text-sm text-[#9298A4]">

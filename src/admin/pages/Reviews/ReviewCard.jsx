@@ -22,6 +22,14 @@ const statusConfig = {
   },
 };
 
+const sourceLabels = {
+  whatsapp: "واتساب",
+  messenger: "ماسينجر",
+  facebook: "فيسبوك",
+  instagram: "إنستاجرام",
+  tiktok: "تيك توك",
+};
+
 export default function ReviewCard({
   review,
   onView,
@@ -50,7 +58,7 @@ export default function ReviewCard({
 
             <p className="mt-1 text-xs text-gray-400">
               {isScreenshot
-                ? "Screenshot"
+                ? `من ${sourceLabels[review.source] || "مصدر غير محدد"}`
                 : review.customerPhone || "تقييم قديم"}
             </p>
           </div>

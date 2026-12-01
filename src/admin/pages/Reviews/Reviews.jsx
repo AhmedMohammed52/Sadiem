@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getReviews,
   createScreenshotReview,
+  updateReviewSource,
   updateReviewStatus as saveReviewStatus,
   deleteReview as removeReview,
 } from "../../../services/reviewsService";
@@ -36,6 +37,7 @@ export default function Reviews() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingSource, setSavingSource] = useState(false);
   const [error, setError] = useState("");
 
   const [deletingReview, setDeletingReview] = useState(null);
@@ -117,21 +119,21 @@ export default function Reviews() {
   };
 
   const closeDrawer = () => {
-    if (saving) return;
+    if (saving || savingSource) return;
 
     setDrawerOpen(false);
     setSelectedReview(null);
   };
 
   // إضافة Screenshot ونشرها مباشرة
-  const saveReview = async (imageFile) => {
+  const saveReview = async (imageFile, source) => {
     if (saving) return;
 
     try {
       setSaving(true);
       setError("");
 
-      const savedReview = await createScreenshotReview(imageFile);
+      const savedReview = await createScreenshotReview(imageFile, source);
 
       setReviews((prev) => [savedReview, ...prev]);
 
@@ -154,6 +156,44 @@ export default function Reviews() {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  // تعديل منصة تقييم قديم أو جديد
+  const handleSaveReviewSource = async (id, source) => {
+    if (savingSource) return;
+
+    try {
+      setSavingSource(true);
+
+      await updateReviewSource(id, source);
+
+      setReviews((prev) =>
+        prev.map((review) =>
+          review.id === id ? { ...review, source } : review,
+        ),
+      );
+
+      setSelectedReview((prev) =>
+        prev && prev.id === id ? { ...prev, source } : prev,
+      );
+
+      showToast({
+        type: "success",
+        title: "تم تحديث منصة التقييم",
+        message: "تم حفظ المنصة الجديدة بنجاح.",
+      });
+    } catch (err) {
+      showToast({
+        type: "error",
+        title: "تعذر تحديث منصة التقييم",
+        message: getAdminErrorMessage(
+          err,
+          "حدث خطأ أثناء حفظ المنصة. حاول مرة أخرى.",
+        ),
+      });
+    } finally {
+      setSavingSource(false);
     }
   };
 
@@ -361,10 +401,12 @@ export default function Reviews() {
         mode={drawerMode}
         onClose={closeDrawer}
         onSave={saveReview}
+        onSaveSource={handleSaveReviewSource}
         onApprove={(id) => updateReviewStatus(id, "approved")}
         onReject={(id) => updateReviewStatus(id, "rejected")}
         onDelete={handleDeleteReview}
         saving={saving}
+        savingSource={savingSource}
       />
 
       <ConfirmationDialog
