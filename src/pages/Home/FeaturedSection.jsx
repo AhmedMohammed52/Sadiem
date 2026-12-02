@@ -15,7 +15,7 @@ export default function FeaturedSection() {
         const data = await getFeaturedProducts();
 
         if (isMounted) {
-          setProducts(data.slice(0, 8));
+          setProducts(data.slice(0, 12));
         }
       } catch (error) {
         console.error("Fetch featured products error:", error);
@@ -62,7 +62,7 @@ export default function FeaturedSection() {
 
         {loading ? (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, index) => (
+            {Array.from({ length: 12 }).map((_, index) => (
               <div
                 key={index}
                 className="animate-pulse overflow-hidden rounded-xl bg-white"
