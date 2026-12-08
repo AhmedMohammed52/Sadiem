@@ -81,17 +81,27 @@ export default function ProductCard({ product }) {
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            addToCart(product);
-            showToast("تمت الإضافة للشنطة", product.name, "cart");
-          }}
-          className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground md:text-sm cursor-pointer"
-        >
-          <ShoppingBag className="size-4" aria-hidden="true" />
-          أضيفي للسلة
-        </button>
+        {product.hasVariants ? (
+          <Link
+            to={`/products/${product.slug}`}
+            className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground md:text-sm"
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            اختاري الحجم أو النكهة
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              addToCart(product);
+              showToast("تمت الإضافة للشنطة", product.name, "cart");
+            }}
+            className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground md:text-sm cursor-pointer"
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            أضيفي للسلة
+          </button>
+        )}
       </div>
     </article>
   );
