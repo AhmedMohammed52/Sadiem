@@ -304,7 +304,7 @@ export default function CheckoutPage() {
           paymentMethod={paymentMethod}
           onPaymentMethodChange={setPaymentMethod}
           onUpdateQuantity={handleUpdateQuantity}
-          onRemove={removeFromCart}
+          onRemove={(item) => removeFromCart(item.cartItemKey || item.id)}
           hasUnavailableItems={unavailableItems.length > 0}
           isSubmitting={isSubmitting}
         />
