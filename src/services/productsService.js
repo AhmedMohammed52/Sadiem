@@ -193,6 +193,7 @@ const mapProduct = (row) => {
         : 0,
 
     stock,
+    trackQuantity: row.track_quantity !== false,
     hasVariants,
     variants,
     isFeatured: row.is_featured,
