@@ -69,6 +69,10 @@ const mapOrder = (row) => ({
     productId: item.product_id,
     name: item.product_name,
     image: item.product_image_url || "",
+    variantId: item.variant_id || null,
+    variantLabel: item.variant_label || "",
+    variantSize: item.variant_size || "",
+    variantFlavor: item.variant_flavor || "",
     price: Number(item.unit_price || 0),
     quantity: Number(item.quantity || 0),
     lineTotal: Number(item.line_total || 0),
@@ -88,6 +92,10 @@ export const getOrders = async () => {
         product_id,
         product_name,
         product_image_url,
+        variant_id,
+        variant_label,
+        variant_size,
+        variant_flavor,
         unit_price,
         quantity,
         line_total
@@ -129,6 +137,7 @@ export const createOrder = async (orderData, cartItems) => {
 
   const itemsPayload = cartItems.map((item) => ({
     product_id: item.productId || item.product_id || item.id,
+    variant_id: item.variantId || null,
     quantity: Number(item.quantity),
   }));
 

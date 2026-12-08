@@ -5,6 +5,9 @@ export default function CartItem({
   name,
   price,
   quantity,
+  variantLabel,
+  stock,
+  trackQuantity,
   onIncrease,
   onDecrease,
   onDelete,
@@ -31,6 +34,8 @@ export default function CartItem({
           </button>
         </div>
 
+        {variantLabel && <p className="text-xs text-muted-foreground">{variantLabel}</p>}
+
         <p className="text-sm text-muted-foreground">
           {price.toLocaleString("en-US")} ج.م للقطعة
         </p>
@@ -40,8 +45,9 @@ export default function CartItem({
             <button
               type="button"
               onClick={onIncrease}
+              disabled={trackQuantity !== false && quantity >= Number(stock || 0)}
               aria-label="زيادة الكمية"
-              className="grid size-9 place-items-center cursor-pointer"
+              className="grid size-9 place-items-center cursor-pointer disabled:cursor-not-allowed disabled:opacity-30"
             >
               <Plus className="size-4" aria-hidden="true" />
             </button>

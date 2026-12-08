@@ -43,7 +43,7 @@ export default function OrderSummary({
       <ul className="mt-3 divide-y divide-border">
         {cartItems.map((item) => (
           <li
-            key={item.id}
+            key={item.cartItemKey || item.id}
             className="grid grid-cols-[64px_minmax(0,1fr)] gap-3 py-4"
           >
             <img
@@ -63,13 +63,15 @@ export default function OrderSummary({
 
                 <button
                   type="button"
-                  onClick={() => onRemove(item.id)}
+                  onClick={() => onRemove(item)}
                   aria-label={`حذف ${item.name} من الشنطة`}
                   className="shrink-0 rounded-md p-1 text-muted-foreground transition hover:bg-muted hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
                 </button>
               </div>
+
+              {item.variantLabel && <p className="mt-1 text-xs text-muted-foreground">{item.variantLabel}</p>}
 
               <p className="mt-1 text-sm text-muted-foreground">
                 سعر القطعة: {item.price.toLocaleString("ar-EG")} ج.م
@@ -84,8 +86,9 @@ export default function OrderSummary({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <QuantitySelector
                   quantity={item.quantity}
-                  onIncrease={() => onUpdateQuantity(item.id, 1)}
-                  onDecrease={() => onUpdateQuantity(item.id, -1)}
+                  maxQuantity={item.trackQuantity === false ? null : Number(item.stock || 0)}
+                  onIncrease={() => onUpdateQuantity(item.cartItemKey || item.id, 1)}
+                  onDecrease={() => onUpdateQuantity(item.cartItemKey || item.id, -1)}
                 />
 
                 <span className="text-sm font-bold text-ink">

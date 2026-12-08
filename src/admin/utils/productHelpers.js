@@ -11,6 +11,7 @@ export const createEmptyProduct = () => ({
   details: [],
   ingredients: [],
   stock: "1",
+  variants: [],
   isFeatured: false,
   isPublished: true,
 });
@@ -53,6 +54,17 @@ export const createProductPayload = (form) => {
     ingredients: form.ingredients.map((item) => item.trim()).filter(Boolean),
 
     stock,
+    variants: (form.variants || []).map((variant) => ({
+      id: variant.id || null,
+      size: String(variant.size || "").trim(),
+      flavor: String(variant.flavor || "").trim(),
+      sku: String(variant.sku || "").trim(),
+      price: Number(variant.price) || 0,
+      oldPrice: variant.oldPrice ? Number(variant.oldPrice) : null,
+      stock: Number(variant.stock) || 0,
+      trackQuantity: variant.trackQuantity !== false,
+      isActive: variant.isActive !== false,
+    })).filter((variant) => variant.size || variant.flavor),
     isOutOfStock: stock === 0,
     isFeatured: form.isFeatured,
     isPublished: form.isPublished,

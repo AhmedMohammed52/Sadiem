@@ -63,6 +63,13 @@ export default function ProductDrawer({
         price: String(product.price ?? ""),
         oldPrice: String(product.oldPrice ?? ""),
         stock: String(product.stock ?? 0),
+        variants: (product.variants || []).map((variant) => ({
+          ...variant,
+          id: isDuplicating ? null : variant.id,
+          price: String(variant.price ?? ""),
+          oldPrice: String(variant.oldPrice ?? ""),
+          stock: String(variant.stock ?? 0),
+        })),
         features: [...(product.features || [])],
         details: [...(product.details || [])],
         ingredients: [...(product.ingredients || [])],
@@ -135,15 +142,33 @@ export default function ProductDrawer({
       nextErrors.category = "اختر تصنيف المنتج";
     }
 
-    if (!form.price || Number(form.price) <= 0) {
+    const hasVariants = form.variants?.length > 0;
+    if (!hasVariants && (!form.price || Number(form.price) <= 0)) {
       nextErrors.price = "أدخل سعرًا صحيحًا";
+    }
+
+    if (hasVariants) {
+      form.variants.forEach((variant, index) => {
+        if (!variant.size?.trim() && !variant.flavor?.trim()) {
+          nextErrors[`variant-${index}`] = "أدخل الحجم أو النكهة على الأقل.";
+        }
+        if (!variant.price || Number(variant.price) <= 0) {
+          nextErrors[`variant-price-${index}`] = "السعر مطلوب ويجب أن يكون أكبر من صفر.";
+        }
+        if (variant.oldPrice && Number(variant.oldPrice) <= Number(variant.price)) {
+          nextErrors[`variant-old-price-${index}`] = "السعر قبل الخصم يجب أن يكون أكبر من السعر الحالي.";
+        }
+        if (!Number.isInteger(Number(variant.stock)) || Number(variant.stock) < 0) {
+          nextErrors[`variant-stock-${index}`] = "أدخل كمية صحيحة.";
+        }
+      });
     }
 
     if (form.oldPrice && Number(form.oldPrice) <= Number(form.price)) {
       nextErrors.oldPrice = "السعر القديم يجب أن يكون أكبر من الحالي";
     }
 
-    if (Number(form.stock) < 0 || !Number.isInteger(Number(form.stock))) {
+    if (!hasVariants && (Number(form.stock) < 0 || !Number.isInteger(Number(form.stock)))) {
       nextErrors.stock = "أدخل كمية صحيحة";
     }
 
@@ -408,6 +433,45 @@ export default function ProductDrawer({
 
         <div className="border-t border-[#F0F1F5]" />
 
+        {/* Product Variants */}
+        <section className="space-y-4 rounded-xl border border-[#E9EBF0] p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#22252D]">متغيرات المنتج</h3>
+              <p className="mt-1 text-xs text-[#999EAA]">مثل الأحجام أو النكهات أو الروائح، ولكل اختيار سعر ومخزون مستقل</p>
+            </div>
+            <label className="flex shrink-0 items-center gap-2 text-xs font-semibold text-[#555B68]">
+              <input type="checkbox" checked={form.variants.length > 0} onChange={(e) => updateField("variants", e.target.checked ? [{ size: "", flavor: "", price: form.price || "", oldPrice: form.oldPrice || "", stock: "1", trackQuantity: true, isActive: true }] : [])} className="size-4 accent-[#4059E8]" />
+              تفعيل
+            </label>
+          </div>
+          {form.variants.length > 0 && <div className="space-y-3">
+            {form.variants.map((variant, index) => (
+              <div key={variant.id || index} className="space-y-3 rounded-lg bg-[#F8F9FC] p-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-[#555B68]">الاختيار {index + 1}</span>
+                  <button type="button" onClick={() => updateField("variants", form.variants.filter((_, i) => i !== index))} className="text-xs font-semibold text-red-500">حذف</button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input value={variant.size || ""} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,size:e.target.value} : v))} placeholder="الحجم (اختياري)" className="h-10 min-w-0 rounded-lg border border-[#E9EBF0] bg-white px-2 text-xs outline-none focus:border-[#4059E8]" />
+                  <input value={variant.flavor || ""} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,flavor:e.target.value} : v))} placeholder="النكهة / الرائحة" className="h-10 min-w-0 rounded-lg border border-[#E9EBF0] bg-white px-2 text-xs outline-none focus:border-[#4059E8]" />
+                  <input type="number" min="0.01" step="0.01" value={variant.price} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,price:e.target.value} : v))} placeholder="السعر" className="h-10 min-w-0 rounded-lg border border-[#E9EBF0] bg-white px-2 text-xs outline-none focus:border-[#4059E8]" />
+                  <input type="number" min="0" step="0.01" value={variant.oldPrice || ""} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,oldPrice:e.target.value} : v))} placeholder="السعر قبل الخصم" className="h-10 min-w-0 rounded-lg border border-[#E9EBF0] bg-white px-2 text-xs outline-none focus:border-[#4059E8]" />
+                  <input type="number" min="0" step="1" value={variant.stock} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,stock:e.target.value} : v))} placeholder="الكمية" className="h-10 min-w-0 rounded-lg border border-[#E9EBF0] bg-white px-2 text-xs outline-none focus:border-[#4059E8]" />
+                  <label className="flex items-center gap-2 text-xs text-[#555B68]"><input type="checkbox" checked={variant.isActive !== false} onChange={(e) => updateField("variants", form.variants.map((v,i) => i === index ? {...v,isActive:e.target.checked} : v))} className="size-4 accent-[#4059E8]" /> متاح للبيع</label>
+                </div>
+                {errors[`variant-${index}`] && <p className="text-xs text-red-500">{errors[`variant-${index}`]}</p>}
+                {errors[`variant-price-${index}`] && <p className="text-xs text-red-500">{errors[`variant-price-${index}`]}</p>}
+                {errors[`variant-old-price-${index}`] && <p className="text-xs text-red-500">{errors[`variant-old-price-${index}`]}</p>}
+                {errors[`variant-stock-${index}`] && <p className="text-xs text-red-500">{errors[`variant-stock-${index}`]}</p>}
+              </div>
+            ))}
+            <button type="button" onClick={() => updateField("variants", [...form.variants, { size: "", flavor: "", price: "", oldPrice: "", stock: "0", trackQuantity: true, isActive: true }])} className="h-10 w-full rounded-lg border border-dashed border-[#AEB9F5] text-xs font-semibold text-[#4059E8] hover:bg-[#F7F8FF]">+ إضافة اختيار آخر</button>
+          </div>}
+        </section>
+
+        <div className="border-t border-[#F0F1F5]" />
+
         {/* Product Images */}
         <ProductImageGallery
           images={form.images}
@@ -441,7 +505,7 @@ export default function ProductDrawer({
             <div className="border-t border-[#F0F1F5]" />
 
             {/* Stock */}
-            <section className="space-y-3">
+            {form.variants.length === 0 && <section className="space-y-3">
               <div>
                 <h3 className="text-sm font-bold text-[#22252D]">المخزون</h3>
 
@@ -468,7 +532,7 @@ export default function ProductDrawer({
                   <p className="mt-1 text-xs text-red-500">{errors.stock}</p>
                 )}
               </div>
-            </section>
+            </section>}
           </div>
         </details>
       </form>

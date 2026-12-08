@@ -97,7 +97,7 @@ const createOrderWhatsAppMessage = (order, paymentSettings = {}) => {
       ?.map((item) => {
         const quantity = Number(item.quantity || 0);
 
-        return `• ${item.name}\n  الكمية: ${formatNumber(quantity)} قطعة`;
+        return `• ${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ""}\n  الكمية: ${formatNumber(quantity)} قطعة`;
       })
       .join("\n\n") || "لا توجد منتجات";
 
@@ -591,6 +591,7 @@ export default function OrderDetailsDrawer({
                       {item.name}
                     </p>
 
+                    {item.variantLabel && <p className="mt-1 text-xs font-medium text-[#4059E8]">{item.variantLabel}</p>}
                     <p className="mt-1 text-xs text-[#9298A4]">
                       الكمية: {formatNumber(item.quantity)} قطعة
                     </p>

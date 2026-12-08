@@ -145,8 +145,34 @@ const mapProduct = (row) => {
       isExisting: true,
     }));
 
-  const price = Number(row.price || 0);
-  const oldPrice = row.compare_price ? Number(row.compare_price) : null;
+  const variants = (row.product_variants || []).map((variant) => ({
+    id: variant.id,
+    size: variant.size || "",
+    flavor: variant.flavor || "",
+    sku: variant.sku || "",
+    price: Number(variant.price ?? row.price ?? 0),
+    oldPrice: variant.compare_price == null ? null : Number(variant.compare_price),
+    stock: Number(variant.stock || 0),
+    trackQuantity: variant.track_quantity !== false,
+    isActive: variant.is_active !== false,
+    isOutOfStock: variant.track_quantity !== false && Number(variant.stock || 0) <= 0,
+    label: [variant.size, variant.flavor].filter(Boolean).join(" - "),
+  }));
+
+  const hasVariants = row.has_variants === true;
+  const activeVariants = variants.filter((variant) => variant.isActive);
+  const lowestPricedVariant = activeVariants.reduce((lowest, variant) =>
+    !lowest || variant.price < lowest.price ? variant : lowest, null
+  );
+  const price = hasVariants
+    ? Number(lowestPricedVariant?.price ?? row.price ?? 0)
+    : Number(row.price || 0);
+  const oldPrice = hasVariants
+    ? lowestPricedVariant?.oldPrice ?? null
+    : row.compare_price ? Number(row.compare_price) : null;
+  const stock = hasVariants
+    ? activeVariants.reduce((total, variant) => total + (variant.trackQuantity ? variant.stock : 0), 0)
+    : Number(row.stock || 0);
 
   return {
     id: row.id,
@@ -166,7 +192,10 @@ const mapProduct = (row) => {
         ? Math.round(((oldPrice - price) / oldPrice) * 100)
         : 0,
 
-    stock: Number(row.stock || 0),
+    stock,
+    trackQuantity: row.track_quantity !== false,
+    hasVariants,
+    variants,
     isFeatured: row.is_featured,
     isPublished: row.status === "active",
 
@@ -202,6 +231,10 @@ export const getProducts = async () => {
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -231,6 +264,10 @@ export const getFeaturedProducts = async () => {
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -279,6 +316,10 @@ export const getStorefrontProducts = async () => {
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -313,6 +354,10 @@ export const searchStorefrontProducts = async (query, limit = 8) => {
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -345,6 +390,10 @@ export const getStorefrontProductBySlug = async (slug) => {
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -382,6 +431,10 @@ export const getRelatedProducts = async (
         id,
         image_url,
         sort_order
+      ),
+      product_variants (
+        id, size, flavor, sku, price, compare_price, stock,
+        track_quantity, is_active
       )
     `,
     )
@@ -515,10 +568,17 @@ export const saveProduct = async (productData, productId = null) => {
     category_id: category.id,
     description: productData.description || "",
     short_description: "",
-    price: productData.price,
-    compare_price: productData.oldPrice || null,
-    stock: productData.stock,
+    price: productData.variants?.length
+      ? Math.min(...productData.variants.map((variant) => Number(variant.price) || 0))
+      : productData.price,
+    compare_price: productData.variants?.length
+      ? (productData.variants
+          .filter((variant) => Number(variant.price) === Math.min(...productData.variants.map((item) => Number(item.price) || 0)))
+          .map((variant) => variant.oldPrice ? Number(variant.oldPrice) : null)[0] ?? null)
+      : productData.oldPrice || null,
+    stock: productData.variants?.length ? 0 : productData.stock,
     track_quantity: true,
+    has_variants: Array.isArray(productData.variants) && productData.variants.length > 0,
     status: productData.isPublished ? "active" : "draft",
     is_featured: productData.isFeatured,
     features: productData.features || [],
@@ -652,6 +712,60 @@ export const saveProduct = async (productData, productId = null) => {
     }
 
     throw error;
+  }
+
+  // ========================================
+  // SAVE PRODUCT VARIANTS
+  // ========================================
+
+  if (Array.isArray(productData.variants)) {
+    const variants = productData.variants
+      .filter((variant) => variant && (variant.size?.trim() || variant.flavor?.trim()))
+      .map((variant) => ({
+        id: variant.id || undefined,
+        product_id: savedProductId,
+        size: variant.size?.trim() || null,
+        flavor: variant.flavor?.trim() || null,
+        sku: variant.sku?.trim() || null,
+        price: Number(variant.price),
+        compare_price: variant.oldPrice ? Number(variant.oldPrice) : null,
+        stock: Number(variant.stock || 0),
+        track_quantity: variant.trackQuantity !== false,
+        is_active: variant.isActive !== false,
+      }));
+
+    const existingIds = variants.map((variant) => variant.id).filter(Boolean);
+    const { data: existingVariants, error: existingVariantsError } = await supabase
+      .from("product_variants").select("id").eq("product_id", savedProductId);
+    if (existingVariantsError) throw existingVariantsError;
+
+    const keepIds = new Set(existingIds);
+    const removedIds = (existingVariants || []).map((item) => item.id).filter((id) => !keepIds.has(id));
+    if (removedIds.length) {
+      const { error } = await supabase
+        .from("product_variants")
+        .update({
+          is_active: false,
+          updated_at: new Date().toISOString(),
+        })
+        .in("id", removedIds)
+        .eq("product_id", savedProductId);
+      if (error) throw error;
+    }
+
+    for (const variant of variants) {
+      const { id: variantId, ...payload } = variant;
+      const query = variantId
+        ? supabase.from("product_variants").update(payload).eq("id", variantId).eq("product_id", savedProductId)
+        : supabase.from("product_variants").insert(payload);
+      const { error } = await query;
+      if (error) throw error;
+    }
+
+    const { error: flagError } = await supabase.from("products")
+      .update({ has_variants: variants.length > 0, updated_at: new Date().toISOString() })
+      .eq("id", savedProductId);
+    if (flagError) throw flagError;
   }
 
   return savedProductId;

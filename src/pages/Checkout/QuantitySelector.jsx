@@ -1,6 +1,6 @@
 import { Plus, Minus } from "lucide-react";
 
-export default function QuantitySelector({ quantity, onIncrease, onDecrease }) {
+export default function QuantitySelector({ quantity, onIncrease, onDecrease, maxQuantity }) {
   return (
     <div
       className="inline-flex h-12 items-center rounded-full border border-border"
@@ -10,8 +10,9 @@ export default function QuantitySelector({ quantity, onIncrease, onDecrease }) {
       <button
         type="button"
         onClick={onIncrease}
+        disabled={Number.isFinite(maxQuantity) && quantity >= maxQuantity}
         aria-label="زيادة الكمية"
-        className="grid size-11 shrink-0 place-items-center rounded-full p-0 transition hover:bg-muted cursor-pointer"
+        className="grid size-11 shrink-0 place-items-center rounded-full p-0 transition hover:bg-muted cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Plus className="size-4" />
       </button>
