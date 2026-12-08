@@ -32,14 +32,21 @@ export function CartProvider({ children }) {
     if (product.hasVariants && !variantId) return;
 
     const cartItemKey = variantId ? `variant:${variantId}` : `product:${productId}`;
+    const tracksStock = product.trackQuantity !== false;
+    const stockLimit = tracksStock ? Number(product.stock || 0) : Number.POSITIVE_INFINITY;
+    if (tracksStock && stockLimit < 1) return;
+
     setCart((prev) => {
       const exists = prev.find((item) => item.cartItemKey === cartItemKey);
       if (exists) {
-        return prev.map((item) =>
-          item.cartItemKey === cartItemKey
-            ? { ...item, quantity: item.quantity + quantity }
-            : item,
-        );
+        return prev.map((item) => {
+          if (item.cartItemKey !== cartItemKey) return item;
+          const nextQuantity = Math.min(
+            item.quantity + quantity,
+            tracksStock ? stockLimit : Number.POSITIVE_INFINITY,
+          );
+          return { ...item, quantity: nextQuantity };
+        });
       }
       return [...prev, {
         ...product,
@@ -48,15 +55,17 @@ export function CartProvider({ children }) {
         variantId,
         variantLabel: product.variantLabel || product.selectedVariant?.label || "",
         cartItemKey,
-        quantity,
+        quantity: Math.min(quantity, stockLimit),
       }];
     });
   };
 
   const increaseQuantity = (cartItemKey) =>
-    setCart((prev) => prev.map((item) =>
-      item.cartItemKey === cartItemKey ? { ...item, quantity: item.quantity + 1 } : item
-    ));
+    setCart((prev) => prev.map((item) => {
+      if (item.cartItemKey !== cartItemKey) return item;
+      if (item.trackQuantity !== false && item.quantity >= Number(item.stock || 0)) return item;
+      return { ...item, quantity: item.quantity + 1 };
+    }));
 
   const decreaseQuantity = (cartItemKey) =>
     setCart((prev) => prev
