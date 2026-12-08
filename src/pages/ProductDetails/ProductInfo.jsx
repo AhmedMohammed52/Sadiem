@@ -96,8 +96,12 @@ export default function ProductInfo({
 
   const hasDiscount = currentDiscount > 0;
 
+  const quantityLimit = product.hasVariants
+    ? selectedVariant?.trackQuantity ? stock : Number.POSITIVE_INFINITY
+    : stock;
+
   const increaseQuantity = () => {
-    setQuantity((prev) => Math.min(prev + 1, stock));
+    setQuantity((prev) => Math.min(prev + 1, quantityLimit));
   };
 
   const decreaseQuantity = () => {
@@ -203,7 +207,7 @@ export default function ProductInfo({
           <button
             type="button"
             onClick={increaseQuantity}
-            disabled={isOutOfStock || quantity >= stock}
+            disabled={isOutOfStock || quantity >= quantityLimit}
             aria-label="زيادة الكمية"
             className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
