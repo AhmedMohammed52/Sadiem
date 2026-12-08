@@ -703,6 +703,7 @@ export const saveProduct = async (productData, productId = null) => {
     const variants = productData.variants
       .filter((variant) => variant && (variant.size?.trim() || variant.flavor?.trim()))
       .map((variant) => ({
+        id: variant.id || undefined,
         product_id: savedProductId,
         size: variant.size?.trim() || null,
         flavor: variant.flavor?.trim() || null,
@@ -727,10 +728,9 @@ export const saveProduct = async (productData, productId = null) => {
     }
 
     for (const variant of variants) {
-      const variantId = productData.variants.find((item) => item.id && item.size?.trim() === variant.size && item.flavor?.trim() === variant.flavor)?.id;
-      const { id: _ignored, ...payload } = variant;
+      const { id: variantId, ...payload } = variant;
       const query = variantId
-        ? supabase.from("product_variants").update(payload).eq("id", variantId)
+        ? supabase.from("product_variants").update(payload).eq("id", variantId).eq("product_id", savedProductId)
         : supabase.from("product_variants").insert(payload);
       const { error } = await query;
       if (error) throw error;
