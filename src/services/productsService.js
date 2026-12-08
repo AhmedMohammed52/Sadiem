@@ -159,7 +159,7 @@ const mapProduct = (row) => {
     label: [variant.size, variant.flavor].filter(Boolean).join(" - "),
   }));
 
-  const hasVariants = row.has_variants === true || variants.length > 0;
+  const hasVariants = row.has_variants === true;
   const activeVariants = variants.filter((variant) => variant.isActive);
   const lowestPricedVariant = activeVariants.reduce((lowest, variant) =>
     !lowest || variant.price < lowest.price ? variant : lowest, null
@@ -171,7 +171,7 @@ const mapProduct = (row) => {
     ? lowestPricedVariant?.oldPrice ?? null
     : row.compare_price ? Number(row.compare_price) : null;
   const stock = hasVariants
-    ? activeVariants.reduce((total, variant) => total + (variant.trackQuantity ? variant.stock : 1), 0)
+    ? activeVariants.reduce((total, variant) => total + (variant.trackQuantity ? variant.stock : 0), 0)
     : Number(row.stock || 0);
 
   return {
