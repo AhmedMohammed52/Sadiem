@@ -742,7 +742,14 @@ export const saveProduct = async (productData, productId = null) => {
     const keepIds = new Set(existingIds);
     const removedIds = (existingVariants || []).map((item) => item.id).filter((id) => !keepIds.has(id));
     if (removedIds.length) {
-      const { error } = await supabase.from("product_variants").delete().in("id", removedIds);
+      const { error } = await supabase
+        .from("product_variants")
+        .update({
+          is_active: false,
+          updated_at: new Date().toISOString(),
+        })
+        .in("id", removedIds)
+        .eq("product_id", savedProductId);
       if (error) throw error;
     }
 
