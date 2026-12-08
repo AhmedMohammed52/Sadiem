@@ -64,12 +64,12 @@ export default function CartDrawer({ isOpen, onClose }) {
             <ul className="divide-y">
               {cart.map((item) => (
                 <CartItem
-                  key={item.id}
+                  key={item.cartItemKey || item.id}
                   {...item}
-                  onIncrease={() => increaseQuantity(item.id)}
-                  onDecrease={() => decreaseQuantity(item.id)}
+                  onIncrease={() => increaseQuantity(item.cartItemKey || item.id)}
+                  onDecrease={() => decreaseQuantity(item.cartItemKey || item.id)}
                   onDelete={() => {
-                    removeFromCart(item.id);
+                    removeFromCart(item.cartItemKey || item.id);
 
                     showToast("تمت الإزالة من الشنطة", item.name, "remove");
                   }}
