@@ -82,8 +82,8 @@ export default function ProductInfo({
     ? Number(selectedVariant?.stock || 0)
     : Number(product.stock || 0);
   const isOutOfStock = product.hasVariants
-    ? !selectedVariant || (selectedVariant.trackQuantity && stock <= 0)
-    : stock <= 0;
+    ? !selectedVariant || (selectedVariant.trackQuantity !== false && stock <= 0)
+    : product.trackQuantity !== false && stock <= 0;
   const currentDiscount = currentOldPrice > currentPrice
     ? Math.round(((currentOldPrice - currentPrice) / currentOldPrice) * 100)
     : 0;
@@ -98,8 +98,8 @@ export default function ProductInfo({
   const hasDiscount = currentDiscount > 0;
 
   const quantityLimit = product.hasVariants
-    ? selectedVariant?.trackQuantity ? stock : Number.POSITIVE_INFINITY
-    : stock;
+    ? selectedVariant?.trackQuantity !== false ? stock : Number.POSITIVE_INFINITY
+    : product.trackQuantity !== false ? stock : Number.POSITIVE_INFINITY;
 
   const increaseQuantity = () => {
     setQuantity((prev) => Math.min(prev + 1, quantityLimit));
@@ -145,7 +145,8 @@ export default function ProductInfo({
               const available = activeVariants.some((variant) => variant.size === size && (!variant.trackQuantity || variant.stock > 0));
               return <button key={size} type="button" disabled={!available} onClick={() => {
                 setSelectedSize(size);
-                const nextFlavor = activeVariants.find((variant) => variant.size === size && (!variant.trackQuantity || variant.stock > 0))?.flavor || "";
+                const nextVariant = getDefaultVariant(activeVariants.filter((variant) => variant.size === size));
+                const nextFlavor = nextVariant?.flavor || "";
                 setSelectedFlavor(nextFlavor); setQuantity(1);
               }} className={`rounded-full border px-4 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-35 ${selectedSize === size ? "border-ink bg-ink text-white" : "border-border hover:border-ink"}`}>{size}</button>;
             })}</div>
