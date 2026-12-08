@@ -4,6 +4,7 @@ import { useWishlist } from "../../../context/WishlistContext";
 import { useCart } from "../../../context/CartContext";
 import { useToast } from "../../../context/ToastContext";
 import { Link } from "react-router-dom";
+import { getDefaultVariant, getVariantLabel } from "../../../utils/productVariants";
 
 export default function ProductCard({ product }) {
   const { toggleWishlist, isInWishlist } = useWishlist();
@@ -11,6 +12,22 @@ export default function ProductCard({ product }) {
   const { showToast } = useToast();
 
   const isFavorite = isInWishlist(product.id);
+  const defaultVariant = product.hasVariants
+    ? getDefaultVariant(product.variants)
+    : null;
+  const isQuickAddUnavailable = product.hasVariants
+    ? !defaultVariant ||
+      (defaultVariant.trackQuantity !== false && Number(defaultVariant.stock || 0) <= 0)
+    : Number(product.stock || 0) <= 0;
+  const displayPrice = product.hasVariants
+    ? Number(defaultVariant?.price ?? product.price ?? 0)
+    : Number(product.price || 0);
+  const displayOldPrice = product.hasVariants
+    ? Number(defaultVariant?.oldPrice || 0)
+    : Number(product.oldPrice || 0);
+  const displayDiscount = displayOldPrice > displayPrice
+    ? Math.round(((displayOldPrice - displayPrice) / displayOldPrice) * 100)
+    : 0;
 
   return (
     <article className="group flex h-full flex-col">
@@ -26,9 +43,9 @@ export default function ProductCard({ product }) {
           />
         </Link>
 
-        {product.discount > 0 && (
+        {displayDiscount > 0 && (
           <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-blush px-2.5 py-1 text-[11px] font-bold text-ink">
-            خصم {product.discount}%
+            خصم {displayDiscount}%
           </span>
         )}
 
@@ -71,37 +88,39 @@ export default function ProductCard({ product }) {
 
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span className="whitespace-nowrap font-bold text-ink text-sm md:text-base">
-            {product.price.toLocaleString("en-US")} ج.م
+            {displayPrice.toLocaleString("en-US")} ج.م
           </span>
 
-          {product.oldPrice > 0 && (
+          {displayOldPrice > 0 && (
             <span className="whitespace-nowrap text-muted-foreground line-through text-xs">
-              {product.oldPrice.toLocaleString("en-US")} ج.م
+              {displayOldPrice.toLocaleString("en-US")} ج.م
             </span>
           )}
         </div>
 
-        {product.hasVariants ? (
-          <Link
-            to={`/products/${product.slug}`}
-            className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground md:text-sm"
-          >
-            <ShoppingBag className="size-4" aria-hidden="true" />
-            اختاري الحجم أو النكهة
-          </Link>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              addToCart(product);
-              showToast("تمت الإضافة للشنطة", product.name, "cart");
-            }}
-            className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground md:text-sm cursor-pointer"
-          >
-            <ShoppingBag className="size-4" aria-hidden="true" />
-            أضيفي للسلة
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={isQuickAddUnavailable}
+          onClick={() => {
+            const cartProduct = product.hasVariants
+              ? {
+                  ...product,
+                  price: displayPrice,
+                  oldPrice: displayOldPrice || null,
+                  stock: Number(defaultVariant.stock || 0),
+                  variantId: defaultVariant.id,
+                  variantLabel: getVariantLabel(defaultVariant),
+                  isOutOfStock: false,
+                }
+              : product;
+            addToCart(cartProduct);
+            showToast("تمت الإضافة للشنطة", product.name, "cart");
+          }}
+          className="mt-auto flex h-11 items-center justify-center gap-2 rounded-full border border-ink bg-background px-2 text-xs font-semibold transition hover:bg-ink hover:text-ink-foreground disabled:cursor-not-allowed disabled:opacity-50 md:text-sm cursor-pointer"
+        >
+          <ShoppingBag className="size-4" aria-hidden="true" />
+          {isQuickAddUnavailable ? "غير متوفر" : "أضيفي للسلة"}
+        </button>
       </div>
     </article>
   );
