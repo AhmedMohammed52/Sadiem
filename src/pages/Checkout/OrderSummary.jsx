@@ -86,6 +86,7 @@ export default function OrderSummary({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <QuantitySelector
                   quantity={item.quantity}
+                  maxQuantity={item.trackQuantity === false ? null : Number(item.stock || 0)}
                   onIncrease={() => onUpdateQuantity(item.cartItemKey || item.id, 1)}
                   onDecrease={() => onUpdateQuantity(item.cartItemKey || item.id, -1)}
                 />
