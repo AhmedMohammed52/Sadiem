@@ -5,6 +5,7 @@ export default function CartItem({
   name,
   price,
   quantity,
+  variantLabel,
   onIncrease,
   onDecrease,
   onDelete,
@@ -30,6 +31,8 @@ export default function CartItem({
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
         </div>
+
+        {variantLabel && <p className="text-xs text-muted-foreground">{variantLabel}</p>}
 
         <p className="text-sm text-muted-foreground">
           {price.toLocaleString("en-US")} ج.م للقطعة
