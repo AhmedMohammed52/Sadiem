@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getDefaultVariant, getVariantLabel } from "../../utils/productVariants";
 import {
   ShoppingBag,
   Heart,
@@ -64,11 +65,11 @@ export default function ProductInfo({
   const [selectedFlavor, setSelectedFlavor] = useState("");
 
   useEffect(() => {
-    const firstAvailable = activeVariants.find((variant) => !variant.trackQuantity || variant.stock > 0) || activeVariants[0];
-    setSelectedSize(firstAvailable?.size || "");
-    setSelectedFlavor(firstAvailable?.flavor || "");
+    const defaultVariant = getDefaultVariant(activeVariants);
+    setSelectedSize(defaultVariant?.size || "");
+    setSelectedFlavor(defaultVariant?.flavor || "");
     setQuantity(1);
-  }, [product.id]);
+  }, [product.id, product.variants]);
 
   const matchingVariants = activeVariants.filter((variant) =>
     (!sizes.length || variant.size === selectedSize) &&
@@ -238,7 +239,7 @@ export default function ProductInfo({
             oldPrice: currentOldPrice,
             stock,
             variantId: selectedVariant?.id,
-            variantLabel: selectedVariant?.label || [selectedVariant?.size, selectedVariant?.flavor].filter(Boolean).join(" - "),
+            variantLabel: getVariantLabel(selectedVariant),
             isOutOfStock,
           } : product, quantity)}
           className="flex h-12 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-ink px-2 text-sm font-semibold text-ink-foreground transition hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 md:text-base"
