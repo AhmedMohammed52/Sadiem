@@ -419,7 +419,7 @@ export default function ProductsTable({
                       <td className="px-4 py-4">
                         <button
                           type="button"
-                          disabled={isStockUpdating}
+                          disabled={isStockUpdating || product.hasVariants}
                           onClick={() => onToggleStock(product)}
                           className={`
                             inline-flex items-center rounded-md
@@ -430,7 +430,7 @@ export default function ProductsTable({
                                 : "hover:opacity-80"
                             }
                           `}
-                          title="تغيير حالة التوفر"
+                          title={product.hasVariants ? "إدارة توفر كل اختيار من تعديل المنتج" : "تغيير حالة التوفر"}
                           aria-label={`تغيير توفر ${product.name}`}
                           aria-busy={isStockUpdating}
                         >
