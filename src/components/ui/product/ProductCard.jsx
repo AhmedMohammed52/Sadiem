@@ -18,7 +18,7 @@ export default function ProductCard({ product }) {
   const isQuickAddUnavailable = product.hasVariants
     ? !defaultVariant ||
       (defaultVariant.trackQuantity !== false && Number(defaultVariant.stock || 0) <= 0)
-    : Number(product.stock || 0) <= 0;
+    : product.trackQuantity !== false && Number(product.stock || 0) <= 0;
   const displayPrice = product.hasVariants
     ? Number(defaultVariant?.price ?? product.price ?? 0)
     : Number(product.price || 0);
@@ -108,6 +108,7 @@ export default function ProductCard({ product }) {
                   price: displayPrice,
                   oldPrice: displayOldPrice || null,
                   stock: Number(defaultVariant.stock || 0),
+                  trackQuantity: defaultVariant.trackQuantity !== false,
                   variantId: defaultVariant.id,
                   variantLabel: getVariantLabel(defaultVariant),
                   isOutOfStock: false,
