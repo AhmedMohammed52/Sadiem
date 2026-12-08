@@ -46,13 +46,14 @@ function MobileStatusButton({
   inactiveLabel,
   onClick,
   loading,
+  disabled = false,
   ariaLabel,
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      disabled={loading}
+      disabled={loading || disabled}
       aria-label={ariaLabel}
       aria-busy={loading}
       className={`
@@ -197,6 +198,7 @@ function MobileProductCard({
           inactiveLabel="غير متوفر"
           onClick={() => onToggleStock(product)}
           loading={isStockUpdating}
+          disabled={product.hasVariants}
           ariaLabel={`تغيير توفر ${product.name}`}
         />
 
