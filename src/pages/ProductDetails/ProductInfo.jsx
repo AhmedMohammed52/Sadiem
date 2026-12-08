@@ -238,6 +238,7 @@ export default function ProductInfo({
             price: currentPrice,
             oldPrice: currentOldPrice,
             stock,
+            trackQuantity: selectedVariant?.trackQuantity !== false,
             variantId: selectedVariant?.id,
             variantLabel: getVariantLabel(selectedVariant),
             isOutOfStock,
